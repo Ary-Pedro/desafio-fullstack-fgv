@@ -57,7 +57,7 @@ public class ItemPedidoService(IDbConnectionFactory fabrica, IPedidoRepository p
 
     private async Task<Produto> ObterProdutoAsync(DbTransaction tx, int codProduto, CancellationToken ct) =>
         await repositorio.ObterProdutoAsync(tx, codProduto, ct)
-        ?? throw new DomainException(TipoErro.NaoEncontrado, "Produto não encontrado.");
+        ?? throw Produto.NaoEncontrado();
 
     private async Task AjustarEstoqueOuErroAsync(DbTransaction tx, int codProduto, int diferenca, CancellationToken ct)
     {

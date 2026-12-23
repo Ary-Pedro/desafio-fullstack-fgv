@@ -26,21 +26,8 @@ public class PedidoService(IPedidoRepository repositorio) : IPedidoService
     public Task<PaginaResponse<PedidoResumoResponse>> ListarAsync(DateOnly? dataInicio, DateOnly? dataFim,
         int? codCliente, int page, int pageSize, CancellationToken ct)
     {
-        if (dataInicio > dataFim)
-            throw new DomainException(TipoErro.Validacao, "Data inicial maior que a data final.");
-
-        var fuso = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
-        // Sem limite no extremo do intervalo, em vez de estourar DateTimeOffset.
-        var inicio = dataInicio is { } i && i != DateOnly.MinValue ? Meia(i, fuso) : (DateTimeOffset?)null;
-        var fimExclusivo = dataFim is { } f && f != DateOnly.MaxValue ? Meia(f.AddDays(1), fuso) : (DateTimeOffset?)null;
-
+        var (inicio, fimExclusivo) = PeriodoBrasilia.Intervalo(dataInicio, dataFim);
         return repositorio.ListarAsync(inicio, fimExclusivo, codCliente, page, pageSize, ct);
-    }
-
-    private static DateTimeOffset Meia(DateOnly dia, TimeZoneInfo fuso)
-    {
-        var local = dia.ToDateTime(TimeOnly.MinValue);
-        return new DateTimeOffset(local, fuso.GetUtcOffset(local));
     }
 
     public async Task<PedidoResponse> ObterAsync(int codPedido, CancellationToken ct)

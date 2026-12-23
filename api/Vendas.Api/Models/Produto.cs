@@ -17,6 +17,8 @@ public record Produto(int CodProduto, string Nome, decimal Preco, int Estoque)
             throw new DomainException(TipoErro.Validacao, "Preço deve ter no máximo 2 casas decimais.");
     }
 
+    public static DomainException NaoEncontrado() => new(TipoErro.NaoEncontrado, "Produto não encontrado.");
+
     public DomainException EstoqueInsuficiente() =>
         new(TipoErro.Conflito, $"Estoque insuficiente para {Nome}: disponível {Estoque}.", "Estoque", Estoque.ToString());
 }
