@@ -1,7 +1,8 @@
-export default function Home() {
-  return (
-    <main>
-      <h1>Sistema de Vendas</h1>
-    </main>
-  );
+import type { Metadata } from "next";
+import { TelaPedidos } from "@/components/telas/TelaPedidos";
+
+export const metadata: Metadata = { title: "Pedidos · FGV Conhecimento" };
+
+export default function Page() {
+  return <TelaPedidos />;
 }

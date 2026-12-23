@@ -10,14 +10,15 @@ Telas para o vendedor e o estoquista: pedidos, cadastros de clientes e produtos,
 
 **Hoje**
 
-- Projeto Next.js 16 criado, com TypeScript, Tailwind e ESLint.
-- Página inicial com o título "Sistema de Vendas". Não chama a API.
+- Next.js 16 com TypeScript, Tailwind, ESLint, React Hook Form, Zod e sonner.
+- Cinco rotas com telas provisórias (só o título): pedidos, editar pedido, detalhe do pedido, novo produto e novo cliente.
+- Componentes base em `src/components/ui` (botão, campos, modal, confirmação, estado e avisos), hooks e camada de rede em `src/lib/api.ts`, máscaras e schemas em `src/lib`.
+- As telas ainda não chamam a API.
 
 **Planejado** (ver [TODO.md](TODO.md))
 
-- Cinco telas: pedidos, pedido, detalhe do pedido, cadastro de produtos e cadastro de clientes.
-- Chamadas à API em `http://localhost:5080`, por uma camada de rede única.
-- Máscaras de CNPJ, moeda e data.
+- Telas reais das cinco rotas, chamando a API pela camada de rede.
+- Entrada de estoque e impressão do detalhe do pedido.
 
 **Fora do escopo**
 
@@ -29,8 +30,9 @@ Telas para o vendedor e o estoquista: pedidos, cadastros de clientes e produtos,
 Pré-requisito: Node.js com npm. O projeto foi criado com Node.js 24.
 
 1. Na raiz do repositório, rode `npm --prefix web install`.
-2. Rode `npm --prefix web run dev`.
-3. Abra `http://localhost:3000`.
+2. Copie `web/.env.example` para `web/.env.local`. A variável `NEXT_PUBLIC_API_URL` aponta para a API; sem ela, o padrão é `http://localhost:5080`.
+3. Rode `npm --prefix web run dev`.
+4. Abra `http://localhost:3000`.
 
 Outros comandos:
 
