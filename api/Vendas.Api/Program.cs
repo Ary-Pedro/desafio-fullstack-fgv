@@ -37,6 +37,9 @@ builder.Services.AddScoped<IRelatorioVendasRepository, RelatorioVendasRepository
 
 var app = builder.Build();
 
+// Cria a fábrica já na subida. Sem a conexão com o banco configurada, a API não sobe, em vez de falhar na primeira consulta.
+app.Services.GetRequiredService<IDbConnectionFactory>();
+
 // Só em desenvolvimento. Em produção, o banco é criado antes, com db/schema.sql.
 if (app.Configuration.GetValue<bool>("Banco:CriarAoIniciar"))
     await BancoInicializador.GarantirAsync(app.Configuration.GetConnectionString("Vendas")!);

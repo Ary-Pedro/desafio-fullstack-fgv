@@ -33,7 +33,7 @@ Há uma tabela a mais, `RelVendaDiaria`, que não é do enunciado: ela guarda o 
 
 O `appsettings.json` só tem o que vale em qualquer ambiente. O que é da máquina de quem programa (LocalDB, criação do banco e endereço do front) fica no `appsettings.Development.json`. Em produção, esses valores vêm de variáveis de ambiente.
 
-Assim, nenhum valor local chega à produção por engano: sem o endereço do front a API não sobe, e sem a conexão com o banco ela não lê nem grava nada. A comparação dos ambientes está no [README principal](../README.md#ambientes).
+Assim, nenhum valor local chega à produção por engano: sem o endereço do front ou sem a conexão com o banco, a API não sobe. A comparação dos ambientes está no [README principal](../README.md#ambientes).
 
 O Swagger fica ligado também em produção, para que qualquer pessoa consiga testar a API. Ele não abre nenhum acesso novo: a API não tem login, e as rotas já respondem sem ele.
 

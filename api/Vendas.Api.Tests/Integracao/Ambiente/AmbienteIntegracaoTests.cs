@@ -8,12 +8,14 @@ namespace Vendas.Api.Tests.Integracao;
 // Sobe a API como em produção. Não usa banco, porque só confere a configuração.
 public class AmbienteIntegracaoTests
 {
-    private static WebApplicationFactory<Program> EmProducao(string? origemDoFront) =>
+    private static WebApplicationFactory<Program> EmProducao(string? origemDoFront, string? banco = "Server=banco.exemplo.com") =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseEnvironment("Production");
             if (origemDoFront is not null)
                 b.UseSetting("Cors:Origem", origemDoFront);
+            if (banco is not null)
+                b.UseSetting("ConnectionStrings:Vendas", banco);
         });
 
     [Theory]
@@ -49,5 +51,15 @@ public class AmbienteIntegracaoTests
         var erro = Assert.Throws<InvalidOperationException>(() => api.CreateClient());
 
         Assert.Equal("Cors:Origem não configurada.", erro.Message);
+    }
+
+    [Fact]
+    public async Task EmProducao_SemAConexaoComOBanco_NaoSobe()
+    {
+        await using var api = EmProducao("https://vendas.exemplo.com", banco: null);
+
+        var erro = Assert.Throws<InvalidOperationException>(() => api.CreateClient());
+
+        Assert.Equal("ConnectionStrings:Vendas não configurada.", erro.Message);
     }
 }
