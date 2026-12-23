@@ -5,6 +5,7 @@ import { FiltrosPedidos } from "@/components/lista/FiltrosPedidos";
 import { NovoPedidoModal } from "@/components/lista/NovoPedidoModal";
 import { TabelaPedidos } from "@/components/lista/TabelaPedidos";
 import { TelaPedidos } from "@/components/telas/TelaPedidos";
+import { ToastProvider } from "@/components/ui/ToastProvider";
 import type { Cliente } from "@/lib/types";
 import {
   adiado,
@@ -26,6 +27,7 @@ const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
   usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 const clientes: Cliente[] = [cliente, joao];
@@ -380,7 +382,8 @@ describe("Consultar pedidos: TelaPedidos", () => {
   it("página além do fim oferece voltar à primeira", async () => {
     const usuario = userEvent.setup();
     const fetchFalso = mockFetch((url) => resposta(url.includes("page=9") ? paginaDe([], 21, 9, 20) : paginaDe([resumoPedido], 21, 1, 20)));
-    renderizar(<TelaPedidos filtroInicial={{ page: 9 }} />);
+    window.history.replaceState(null, "", "/?page=9");
+    renderizar(<TelaPedidos />);
     expect(await screen.findByText("Esta página não existe mais.")).toBeInTheDocument();
 
     await usuario.click(screen.getByRole("button", { name: "Ir para a primeira página" }));
@@ -410,13 +413,29 @@ describe("Consultar pedidos: TelaPedidos", () => {
 
   it("o filtro fica no endereço e é retomado ao voltar", async () => {
     const fetchFalso = rotas();
-    renderizar(<TelaPedidos filtroInicial={{ page: 1, codCliente: 2, dataInicio: "2026-05-01" }} />);
+    window.history.replaceState(null, "", "/?dataInicio=2026-05-01&codCliente=2");
+    renderizar(<TelaPedidos />);
     expect(await screen.findByRole("button", { name: /João Mendes/ })).toBeInTheDocument();
     expect(screen.getByLabelText("Data inicial")).toHaveValue("2026-05-01");
     await waitFor(() => expect(chamadas(fetchFalso, "GET", "codCliente=2")).not.toHaveLength(0));
 
     fireEvent.change(screen.getByLabelText("Data final"), { target: { value: "2026-05-31" } });
     expect(window.location.search).toBe("?dataInicio=2026-05-01&dataFim=2026-05-31&codCliente=2");
+  });
+
+  it("quando o endereço muda fora dos filtros, a lista acompanha", async () => {
+    const fetchFalso = rotas();
+    window.history.replaceState(null, "", "/?codCliente=2");
+    const { rerender } = renderizar(<TelaPedidos />);
+    fireEvent.change(screen.getByLabelText("Data inicial"), { target: { value: "2026-05-01" } });
+    expect(window.location.search).toBe("?dataInicio=2026-05-01&codCliente=2");
+
+    window.history.replaceState(null, "", "/");
+    rerender(<ToastProvider><TelaPedidos /></ToastProvider>);
+
+    expect(screen.getByLabelText("Data inicial")).toHaveValue("");
+    expect(screen.getByRole("button", { name: /Todos os clientes/ })).toBeInTheDocument();
+    await waitFor(() => expect(String(chamadas(fetchFalso, "GET", "/api/pedidos?").at(-1)?.[0])).toMatch(/\?page=1$/));
   });
 
   it("a linha de pedido dentro da lista mostra o cliente", async () => {

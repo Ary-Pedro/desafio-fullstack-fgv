@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { enderecoDoFiltro, filtroDoEndereco } from "@/lib/filtros";
 
+const ler = (endereco: string) => filtroDoEndereco(new URLSearchParams(endereco));
+
 describe("filtro dos pedidos no endereço", () => {
   it("lê os quatro parâmetros", () => {
-    expect(filtroDoEndereco({ dataInicio: "2026-05-01", dataFim: "2026-05-31", codCliente: "2", page: "3" })).toEqual({
+    expect(ler("dataInicio=2026-05-01&dataFim=2026-05-31&codCliente=2&page=3")).toEqual({
       dataInicio: "2026-05-01",
       dataFim: "2026-05-31",
       codCliente: 2,
@@ -12,11 +14,11 @@ describe("filtro dos pedidos no endereço", () => {
   });
 
   it("data em dd/mm/aaaa é convertida para aaaa-mm-dd", () => {
-    expect(filtroDoEndereco({ dataInicio: "01/05/2026", dataFim: "31/05/2026" })).toMatchObject({ dataInicio: "2026-05-01", dataFim: "2026-05-31" });
+    expect(ler("dataInicio=01/05/2026&dataFim=31/05/2026")).toMatchObject({ dataInicio: "2026-05-01", dataFim: "2026-05-31" });
   });
 
   it("ignora o que não estiver no formato esperado", () => {
-    expect(filtroDoEndereco({ dataInicio: "ontem", dataFim: ["2026-05-31"], codCliente: "-1", page: "0" })).toEqual({
+    expect(ler("dataInicio=ontem&codCliente=-1&page=0")).toEqual({
       dataInicio: undefined,
       dataFim: undefined,
       codCliente: undefined,

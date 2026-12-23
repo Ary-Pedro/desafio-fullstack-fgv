@@ -15,6 +15,7 @@ const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
   usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
@@ -26,7 +27,7 @@ const params = (id: string) => ({ params: Promise.resolve({ id }) });
 describe("Página inicial: pedidos", () => {
   it("abre a lista de pedidos com os pedidos do servidor", async () => {
     mockFetch(() => resposta(paginaDe([resumoPedido])));
-    renderizar(await Inicial({ searchParams: Promise.resolve({}) }));
+    renderizar(<Inicial />);
     expect(await screen.findByRole("link", { name: "Pedido 7" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Pedidos" })).toBeInTheDocument();
   });
@@ -34,7 +35,7 @@ describe("Página inicial: pedidos", () => {
 
 describe("Ver o pedido: rotas com id", () => {
   it("id que não é inteiro positivo vai para não encontrado", async () => {
-    for (const id of ["abc", "0", "-1", "1.5"]) {
+    for (const id of ["abc", "0", "-1", "1.5", "1e0", "0x10"]) {
       await expect(PaginaPedido(params(id))).rejects.toThrow("NEXT_NOT_FOUND");
       await expect(PaginaEditar(params(id))).rejects.toThrow("NEXT_NOT_FOUND");
     }

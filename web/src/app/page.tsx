@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { TelaPedidos } from "@/components/telas/TelaPedidos";
-import { filtroDoEndereco, type Parametros } from "@/lib/filtros";
 
 export const metadata: Metadata = { title: "Pedidos · FGV Conhecimento" };
 
-// O filtro vem do endereço da página. Assim, dá para abrir um link com a lista já filtrada.
-export default async function Page({ searchParams }: { searchParams: Promise<Parametros> }) {
-  return <TelaPedidos filtroInicial={filtroDoEndereco(await searchParams)} />;
+// A tela lê o filtro do endereço, que muda a cada acesso. Por isso, a página não pode ficar pronta desde o build.
+export const dynamic = "force-dynamic";
+
+export default function Page() {
+  return <TelaPedidos />;
 }

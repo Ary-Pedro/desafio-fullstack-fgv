@@ -13,6 +13,9 @@ async function buscarClientes(consulta: ConsultaPaginada, signal: AbortSignal) {
   return { ...pagina, itens: pagina.itens.map(opcaoDoCliente) };
 }
 
+// Sem um máximo, o navegador aceita ano com cinco dígitos, que a API não reconhece.
+const DATA_MAXIMA = "9999-12-31";
+
 type Props = {
   filtro: FiltroPedidos;
   erroPeriodo?: string;
@@ -28,6 +31,7 @@ export function FiltrosPedidos({ filtro, erroPeriodo, aoMudar, aoLimpar }: Props
       <Input
         label="Data inicial"
         type="date"
+        max={DATA_MAXIMA}
         value={filtro.dataInicio ?? ""}
         erro={erroPeriodo}
         onChange={(e) => aoMudar({ dataInicio: e.target.value || undefined })}
@@ -35,6 +39,7 @@ export function FiltrosPedidos({ filtro, erroPeriodo, aoMudar, aoLimpar }: Props
       <Input
         label="Data final"
         type="date"
+        max={DATA_MAXIMA}
         value={filtro.dataFim ?? ""}
         onChange={(e) => aoMudar({ dataFim: e.target.value || undefined })}
       />

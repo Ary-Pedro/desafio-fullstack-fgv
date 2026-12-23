@@ -6,7 +6,8 @@ import { toast } from "sonner";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  // Sem limpar, o aviso de um teste apareceria no teste seguinte.
+  // Sem limpar, o filtro no endereço e o aviso de um teste apareceriam no teste seguinte.
+  window.history.replaceState(null, "", "/");
   toast.dismiss();
   vi.clearAllMocks();
 });
