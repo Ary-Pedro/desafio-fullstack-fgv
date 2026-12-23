@@ -11,7 +11,7 @@ public class ClienteTests
     [Fact]
     public void DadosValidos_NormalizaCnpjEAparaNomeEEmail()
     {
-        var cliente = Vendas.Api.Models.Cliente.Criar(" 11.222.333/0001-81 ", "  Ana Souza  ", " ana@exemplo.com ");
+        var cliente = Cliente.Criar(" 11.222.333/0001-81 ", "  Ana Souza  ", " ana@exemplo.com ");
 
         Assert.Equal("11222333000181", cliente.Cnpj);
         Assert.Equal("Ana Souza", cliente.Nome);
@@ -23,7 +23,7 @@ public class ClienteTests
     public void CnpjInvalido_RecusaComValidacao()
     {
         var erro = Assert.Throws<DomainException>(() =>
-            Vendas.Api.Models.Cliente.Criar("11222333000180", "Ana", "ana@exemplo.com"));
+            Cliente.Criar("11222333000180", "Ana", "ana@exemplo.com"));
 
         Assert.Equal(TipoErro.Validacao, erro.Tipo);
         Assert.Equal("CNPJ inválido.", erro.Message);

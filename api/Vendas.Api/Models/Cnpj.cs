@@ -3,7 +3,7 @@ using Vendas.Api.Errors;
 namespace Vendas.Api.Models;
 
 // Aceita o CNPJ só com números e o alfanumérico, que existe desde 2026.
-// Na conta dos dígitos, cada caractere vale o seu código ASCII menos 48: "0" vale 0 e "A" vale 17.
+// Na conta dos dígitos, cada caractere vale o seu código ASCII menos o do "0": "0" vale 0 e "A" vale 17.
 public static class Cnpj
 {
     private static readonly int[] Pesos1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
@@ -33,7 +33,7 @@ public static class Cnpj
     {
         var soma = 0;
         for (var i = 0; i < pesos.Length; i++)
-            soma += (n[i] - 48) * pesos[i];
+            soma += (n[i] - '0') * pesos[i];
 
         var resto = soma % 11;
         return resto < 2 ? 0 : 11 - resto;

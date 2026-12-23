@@ -1,6 +1,5 @@
 using Vendas.Api.Errors;
 using Vendas.Api.Models;
-using Pedidos = Vendas.Api.Models.Pedido;
 
 namespace Vendas.Api.Tests.Unitarios;
 
@@ -12,7 +11,7 @@ public class PedidoDominioTests
     [Fact]
     public void IncluirItens_TotalEhSomaDosSubtotais()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
 
         pedido.AdicionarItem(Monitor(), 2);
         pedido.AdicionarItem(Teclado(), 1);
@@ -24,13 +23,13 @@ public class PedidoDominioTests
     [Fact]
     public void PedidoVazio_TotalZero()
     {
-        Assert.Equal(0m, new Pedidos(10, []).ValorTotal);
+        Assert.Equal(0m, new Pedido(10, []).ValorTotal);
     }
 
     [Fact]
     public void IncluirAcimaDoEstoque_RecusaComConflito()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
 
         var erro = Assert.Throws<DomainException>(() => pedido.AdicionarItem(Monitor(estoque: 1), 2));
 
@@ -44,7 +43,7 @@ public class PedidoDominioTests
     [Fact]
     public void IncluirQuantidadeIgualAoEstoque_Aceita()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
 
         var item = pedido.AdicionarItem(Monitor(estoque: 2), 2);
 
@@ -55,7 +54,7 @@ public class PedidoDominioTests
     [Fact]
     public void ProdutoJaNoPedido_RecusaComConflitoSemCampo()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(), 1);
 
         var erro = Assert.Throws<DomainException>(() => pedido.AdicionarItem(Monitor(), 1));
@@ -69,7 +68,7 @@ public class PedidoDominioTests
     [Fact]
     public void ProdutoJaNoPedidoAcimaDoEstoque_MensagemDeRepetidoTemPrioridade()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(estoque: 5), 1);
 
         var erro = Assert.Throws<DomainException>(() => pedido.AdicionarItem(Monitor(estoque: 0), 9));
@@ -83,7 +82,7 @@ public class PedidoDominioTests
     [InlineData(100_001)]
     public void QuantidadeForaDoLimite_RecusaSemMudarOPedido(int quantidade)
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(), 2);
 
         var aoIncluir = Assert.Throws<DomainException>(() => pedido.AdicionarItem(Teclado(), quantidade));
@@ -97,7 +96,7 @@ public class PedidoDominioTests
     [Fact]
     public void SubtotalAcimaDoLimite_RecusaComConflito()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
 
         var erro = Assert.Throws<DomainException>(() =>
             pedido.AdicionarItem(new Produto(3, "Caro", Limites.ValorMaximo, 10), 2));
@@ -111,7 +110,7 @@ public class PedidoDominioTests
     [Fact]
     public void TotalNoLimiteExato_Aceita()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(new Produto(3, "Caro", Limites.ValorMaximo, 10), 1);
 
         Assert.Equal(Limites.ValorMaximo, pedido.ValorTotal);
@@ -120,7 +119,7 @@ public class PedidoDominioTests
     [Fact]
     public void TotalAcimaDoLimite_RecusaComConflitoNoValorTotal()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(new Produto(3, "Caro", Limites.ValorMaximo, 10), 1);
 
         var erro = Assert.Throws<DomainException>(() => pedido.AdicionarItem(new Produto(4, "Centavo", 0.01m, 10), 1));
@@ -133,7 +132,7 @@ public class PedidoDominioTests
     [Fact]
     public void AlterarQuantidadeDentroDoEstoque_DevolveDiferencaEAtualizaTotal()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(), 2);
 
         var diferenca = pedido.AlterarItem(Monitor(), 4, 500m);
@@ -146,7 +145,7 @@ public class PedidoDominioTests
     [Fact]
     public void ReduzirQuantidade_DevolveDiferencaNegativa()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(), 4);
 
         var diferenca = pedido.AlterarItem(Monitor(), 1, 500m);
@@ -158,7 +157,7 @@ public class PedidoDominioTests
     [Fact]
     public void QuantidadeAlemDoEstoque_RecusaComConflito()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(estoque: 5), 2);
 
         var erro = Assert.Throws<DomainException>(() => pedido.AlterarItem(Monitor(estoque: 5), 8, 500m));
@@ -171,7 +170,7 @@ public class PedidoDominioTests
     [Fact]
     public void QuantidadeAteOLimiteDoEstoque_Aceita()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(estoque: 5), 2);
 
         var diferenca = pedido.AlterarItem(Monitor(estoque: 5), 7, 500m);
@@ -182,7 +181,7 @@ public class PedidoDominioTests
     [Fact]
     public void PrecoComTresCasas_RecusaComValidacaoSemMudarItem()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(), 2);
 
         var erro = Assert.Throws<DomainException>(() => pedido.AlterarItem(Monitor(), 2, 1.234m));
@@ -195,7 +194,7 @@ public class PedidoDominioTests
     [Fact]
     public void MudarPreco_AtualizaTotal()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(), 2);
 
         pedido.AlterarItem(Monitor(), 2, 15m);
@@ -207,7 +206,7 @@ public class PedidoDominioTests
     [Fact]
     public void PrecoQueEstouraOLimiteDoSubtotal_RecusaComConflito()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(), 1);
 
         var erro = Assert.Throws<DomainException>(() => pedido.AlterarItem(Monitor(), 2, Limites.ValorMaximo));
@@ -219,7 +218,7 @@ public class PedidoDominioTests
     [Fact]
     public void AlterarItemInexistente_RecusaComNaoEncontrado()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(), 1);
 
         var erro = Assert.Throws<DomainException>(() => pedido.AlterarItem(Teclado(), 1, 100m));
@@ -231,7 +230,7 @@ public class PedidoDominioTests
     [Fact]
     public void RemoverItem_DevolveQuantidadeERecalculaTotal()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(), 2);
         pedido.AdicionarItem(Teclado(), 1);
 
@@ -245,7 +244,7 @@ public class PedidoDominioTests
     [Fact]
     public void RemoverUltimoItem_TotalVoltaAZero()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(), 2);
 
         pedido.RemoverItem(1);
@@ -257,7 +256,7 @@ public class PedidoDominioTests
     [Fact]
     public void RemoverItemInexistente_RecusaComNaoEncontrado()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
 
         var erro = Assert.Throws<DomainException>(() => pedido.RemoverItem(99));
 
@@ -268,7 +267,7 @@ public class PedidoDominioTests
     [Fact]
     public void RemoverDuasVezes_SegundaRecusaComNaoEncontrado()
     {
-        var pedido = new Pedidos(10, []);
+        var pedido = new Pedido(10, []);
         pedido.AdicionarItem(Monitor(), 2);
         pedido.RemoverItem(1);
 

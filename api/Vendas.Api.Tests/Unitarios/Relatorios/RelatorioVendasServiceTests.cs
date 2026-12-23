@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Vendas.Api.Dtos;
 using Vendas.Api.Errors;
+using Vendas.Api.Models;
 using Vendas.Api.Repositories;
 using Vendas.Api.Services;
 
@@ -34,11 +35,11 @@ public class RelatorioVendasServiceTests
     // Só a leitura é usada nestes testes; o restante do repositório não deve ser chamado.
     private sealed class RepositorioVazio : IRelatorioVendasRepository
     {
-        public Task<IReadOnlyList<Vendas.Api.Models.ItemVenda>> ExtrairItensAsync(DbTransaction tx, DateTimeOffset? inicio, DateTimeOffset? fimExclusivo, CancellationToken ct) =>
+        public Task<IReadOnlyList<ItemVenda>> ExtrairItensAsync(DbTransaction tx, DateTimeOffset? inicio, DateTimeOffset? fimExclusivo, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task ApagarPeriodoAsync(DbTransaction tx, DateOnly inicio, DateOnly fim, CancellationToken ct) =>
             throw new NotSupportedException();
-        public Task InserirAsync(DbTransaction tx, IReadOnlyList<Vendas.Api.Models.VendaDiaria> linhas, CancellationToken ct) =>
+        public Task InserirAsync(DbTransaction tx, IReadOnlyList<VendaDiaria> linhas, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<IReadOnlyList<VendaDiariaResponse>> ListarAsync(DateOnly inicio, DateOnly fim, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<VendaDiariaResponse>>([]);

@@ -11,7 +11,7 @@ public class ProdutoTests
     [Fact]
     public void PrecoComDuasCasas_AparaNomeEMantemEstoque()
     {
-        var produto = Vendas.Api.Models.Produto.Criar("  Monitor  ", 1234.50m, 5);
+        var produto = Produto.Criar("  Monitor  ", 1234.50m, 5);
 
         Assert.Equal("Monitor", produto.Nome);
         Assert.Equal(1234.50m, produto.Preco);
@@ -24,7 +24,7 @@ public class ProdutoTests
     public void PrecoComTresCasas_RecusaComValidacao(string preco)
     {
         var erro = Assert.Throws<DomainException>(() =>
-            Vendas.Api.Models.Produto.Criar("Monitor", decimal.Parse(preco, System.Globalization.CultureInfo.InvariantCulture), 5));
+            Produto.Criar("Monitor", decimal.Parse(preco, System.Globalization.CultureInfo.InvariantCulture), 5));
 
         Assert.Equal(TipoErro.Validacao, erro.Tipo);
         Assert.Equal("Preço deve ter no máximo 2 casas decimais.", erro.Message);
@@ -33,7 +33,7 @@ public class ProdutoTests
     [Fact]
     public void EstoqueInsuficiente_MontaMensagemComDisponivel()
     {
-        var produto = new Vendas.Api.Models.Produto(7, "Monitor", 500m, 5);
+        var produto = new Produto(7, "Monitor", 500m, 5);
 
         var erro = produto.EstoqueInsuficiente();
 

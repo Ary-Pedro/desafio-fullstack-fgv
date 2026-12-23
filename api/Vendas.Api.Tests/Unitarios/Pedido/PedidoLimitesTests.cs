@@ -1,6 +1,5 @@
 using Vendas.Api.Errors;
 using Vendas.Api.Models;
-using Pedidos = Vendas.Api.Models.Pedido;
 
 namespace Vendas.Api.Tests.Unitarios;
 
@@ -16,7 +15,7 @@ public class PedidoLimitesTests
     [Fact]
     public void Alterar_NaoContaDuasVezesOItemQueEstaSendoAlterado()
     {
-        var pedido = new Pedidos(1, [Item(1, 6 * Quatrilhao), Item(2, Quatrilhao)]);
+        var pedido = new Pedido(1, [Item(1, 6 * Quatrilhao), Item(2, Quatrilhao)]);
 
         pedido.AlterarItem(Produto(1), 1, 8 * Quatrilhao);
 
@@ -28,7 +27,7 @@ public class PedidoLimitesTests
     [InlineData(5, "Total do pedido acima do limite do sistema.")]
     public void Alterar_AcimaDoLimite_DizQualValorEstourou(int quatrilhoes, string mensagem)
     {
-        var pedido = new Pedidos(1, [Item(1, Quatrilhao), Item(2, 6 * Quatrilhao)]);
+        var pedido = new Pedido(1, [Item(1, Quatrilhao), Item(2, 6 * Quatrilhao)]);
 
         var erro = Assert.Throws<DomainException>(() => pedido.AlterarItem(Produto(1), 1, quatrilhoes * Quatrilhao));
 

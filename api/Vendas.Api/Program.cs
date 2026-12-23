@@ -64,7 +64,7 @@ app.UseStatusCodePages();
 app.UseCors();
 
 // Ligado em todos os ambientes, para qualquer pessoa testar as rotas pelo navegador.
-app.UsarSwagger();
+app.UseDocumentacaoApi();
 
 // Informa só se a API está no ar, sem consultar o banco. Os testes E2E esperam esta resposta para começar.
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }))

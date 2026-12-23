@@ -1,5 +1,6 @@
 using Vendas.Api.Dtos;
 using Vendas.Api.Errors;
+using Vendas.Api.Models;
 using Vendas.Api.Services;
 using Vendas.Api.Tests.Unitarios;
 
@@ -14,7 +15,7 @@ public class PedidoServiceTests
         var banco = new FakeBanco();
         var clientes = new FakeClienteRepository(banco);
         foreach (var cnpj in cnpjsCadastrados)
-            clientes.InserirAsync(Vendas.Api.Models.Cliente.Criar(cnpj, "Cliente", "c@exemplo.com"), default).Wait();
+            clientes.InserirAsync(Cliente.Criar(cnpj, "Cliente", "c@exemplo.com"), default).Wait();
         var repo = new FakePedidoRepository(banco);
         return (banco, repo, new PedidoService(new FakeConexaoFabrica(banco), repo));
     }

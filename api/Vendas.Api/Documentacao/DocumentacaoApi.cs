@@ -66,7 +66,7 @@ public static class DocumentacaoApi
         });
     }
 
-    public static void UsarSwagger(this WebApplication app)
+    public static void UseDocumentacaoApi(this WebApplication app)
     {
         app.MapOpenApi();
         // A pasta wwwroot só tem o visual do Swagger, então só é publicada quando ele está ligado.

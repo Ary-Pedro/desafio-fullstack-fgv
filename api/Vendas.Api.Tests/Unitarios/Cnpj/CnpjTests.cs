@@ -11,8 +11,8 @@ public class CnpjTests
     [InlineData(" 11 222 333 0001 81 ")]
     public void CnpjNumericoValido_Aceita(string entrada)
     {
-        Assert.True(Vendas.Api.Models.Cnpj.Validar(entrada));
-        Assert.Equal("11222333000181", Vendas.Api.Models.Cnpj.NormalizarOuErro(entrada));
+        Assert.True(Cnpj.Validar(entrada));
+        Assert.Equal("11222333000181", Cnpj.NormalizarOuErro(entrada));
     }
 
     [Theory]
@@ -21,8 +21,8 @@ public class CnpjTests
     [InlineData("12abc34501de35")]
     public void CnpjAlfanumericoValido_AceitaESalvaEmMaiusculas(string entrada)
     {
-        Assert.True(Vendas.Api.Models.Cnpj.Validar(entrada));
-        Assert.Equal("12ABC34501DE35", Vendas.Api.Models.Cnpj.NormalizarOuErro(entrada));
+        Assert.True(Cnpj.Validar(entrada));
+        Assert.Equal("12ABC34501DE35", Cnpj.NormalizarOuErro(entrada));
     }
 
     [Theory]
@@ -36,9 +36,9 @@ public class CnpjTests
     [InlineData("1122233300018A")] // letra no dígito verificador
     public void CnpjInvalido_Recusa(string entrada)
     {
-        Assert.False(Vendas.Api.Models.Cnpj.Validar(entrada));
+        Assert.False(Cnpj.Validar(entrada));
 
-        var erro = Assert.Throws<DomainException>(() => Vendas.Api.Models.Cnpj.NormalizarOuErro(entrada));
+        var erro = Assert.Throws<DomainException>(() => Cnpj.NormalizarOuErro(entrada));
         Assert.Equal(TipoErro.Validacao, erro.Tipo);
         Assert.Equal("CNPJ inválido.", erro.Message);
     }
@@ -46,6 +46,6 @@ public class CnpjTests
     [Fact]
     public void Normalizar_RemoveMascaraEEspacosSemValidar()
     {
-        Assert.Equal("12ABC34501DE35", Vendas.Api.Models.Cnpj.Normalizar("12.abc.345/01de-35 "));
+        Assert.Equal("12ABC34501DE35", Cnpj.Normalizar("12.abc.345/01de-35 "));
     }
 }
