@@ -27,10 +27,11 @@ public class ClientesController(IClienteService servico) : ControllerBase
     [HttpGet("{id}")]
     [Tags("Clientes")]
     [EndpointSummary("Ver um cliente")]
-    [EndpointDescription("Dados do cliente pelo codCliente.")]
+    [EndpointDescription("CNPJ, nome, e-mail e data de cadastro.")]
     [ProducesResponseType<ClienteResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Obter([Description("codCliente do cliente")] int id, CancellationToken ct = default) =>
+    public async Task<IActionResult> Obter([Description("Código do cliente")] int id, CancellationToken ct = default) =>
         Ok(await servico.ObterAsync(id, ct));
 
     [HttpPost]

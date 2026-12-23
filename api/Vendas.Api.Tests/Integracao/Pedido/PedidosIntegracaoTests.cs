@@ -190,6 +190,17 @@ public class PedidosIntegracaoTests(BancoPedidosFixture banco)
     }
 
     [Fact]
+    public async Task DocumentoOpenApi_RotasComCodigo_MostramOErroDeCodigoInvalido()
+    {
+        using var doc = JsonDocument.Parse(await (await Http.GetAsync("/openapi/v1.json")).Content.ReadAsStringAsync());
+        var rotas = doc.RootElement.GetProperty("paths").EnumerateObject().Where(r => r.Name.Contains('{')).ToList();
+
+        Assert.NotEmpty(rotas);
+        foreach (var acao in rotas.SelectMany(r => r.Value.EnumerateObject()))
+            Assert.True(acao.Value.GetProperty("responses").TryGetProperty("400", out _));
+    }
+
+    [Fact]
     public async Task FiltroPorCliente_EscondeOsPedidosDoOutroCliente()
     {
         var cnpjA = CnpjGerador.Proximo();

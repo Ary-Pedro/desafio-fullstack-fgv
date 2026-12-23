@@ -45,8 +45,9 @@ public class PedidosController(IPedidoService pedidos, IItemPedidoService itens)
     [EndpointSummary("Ver um pedido")]
     [EndpointDescription("Cliente, itens e valor total.")]
     [ProducesResponseType<PedidoResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Obter([Description("codPedido do pedido")] int id, CancellationToken ct = default) =>
+    public async Task<IActionResult> Obter([Description("Código do pedido")] int id, CancellationToken ct = default) =>
         Ok(await pedidos.ObterAsync(id, ct));
 
     [HttpPost("{id}/itens")]
@@ -57,7 +58,7 @@ public class PedidosController(IPedidoService pedidos, IItemPedidoService itens)
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> AdicionarItem([Description("codPedido do pedido")] int id, [FromBody] AdicionarItemRequest request, CancellationToken ct = default) =>
+    public async Task<IActionResult> AdicionarItem([Description("Código do pedido")] int id, [FromBody] AdicionarItemRequest request, CancellationToken ct = default) =>
         StatusCode(StatusCodes.Status201Created, await itens.AdicionarAsync(id, request, ct));
 
     [HttpPut("{id}/itens/{codProduto}")]
@@ -68,7 +69,7 @@ public class PedidosController(IPedidoService pedidos, IItemPedidoService itens)
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> AlterarItem([Description("codPedido do pedido")] int id, [Description("codProduto do item")] int codProduto, [FromBody] AlterarItemRequest request, CancellationToken ct = default) =>
+    public async Task<IActionResult> AlterarItem([Description("Código do pedido")] int id, [Description("Código do produto")] int codProduto, [FromBody] AlterarItemRequest request, CancellationToken ct = default) =>
         Ok(await itens.AlterarAsync(id, codProduto, request, ct));
 
     [HttpDelete("{id}/itens/{codProduto}")]
@@ -76,8 +77,9 @@ public class PedidosController(IPedidoService pedidos, IItemPedidoService itens)
     [EndpointSummary("Remover item")]
     [EndpointDescription("A quantidade volta para o estoque.")]
     [ProducesResponseType<PedidoResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> RemoverItem([Description("codPedido do pedido")] int id, [Description("codProduto do item")] int codProduto, CancellationToken ct = default) =>
+    public async Task<IActionResult> RemoverItem([Description("Código do pedido")] int id, [Description("Código do produto")] int codProduto, CancellationToken ct = default) =>
         Ok(await itens.RemoverAsync(id, codProduto, ct));
 }
