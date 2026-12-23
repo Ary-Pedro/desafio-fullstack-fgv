@@ -19,6 +19,14 @@ As telas são cinco: lista de pedidos, detalhe, itens do pedido, cadastro de cli
 
 Na edição do pedido, a quantidade e o preço são salvos ao sair do campo ou com Enter. Subtotal, total e estoque sempre vêm da API. O campo de quantidade só aceita números dentro do disponível, e a API valida de novo.
 
+## Busca
+
+A lista de clientes e a de produtos são buscadas na API enquanto a pessoa digita, uma página por vez. O filtro da lista de pedidos fica no endereço da página.
+
+## Acessibilidade
+
+A meta é WCAG 2.2 nível AA: tudo funciona pelo teclado, há um atalho para pular ao conteúdo e o total do pedido é anunciado quando muda. As telas são conferidas com axe nos testes de ponta a ponta.
+
 ## Testes
 
 Os testes de componente conferem o que a pessoa vê e o que é enviado à API, com o `fetch` substituído. Os de ponta a ponta usam o front, a API e o banco de verdade. Todo defeito corrigido ganhou um cenário em `e2e/testes/interface/regressoes.spec.ts`.

@@ -54,15 +54,32 @@ O `install` só é necessário na primeira vez. Abra `http://localhost:3000`.
 
 ### 4. Percorrer os fluxos principais
 
-O banco começa vazio, então siga esta ordem:
+O banco começa vazio, então siga esta ordem.
 
-1. **Produtos** (menu superior): cadastre um produto com nome, preço e estoque.
-2. **Clientes**: cadastre um cliente. O CNPJ precisa ser válido; para testar, use `11.222.333/0001-81`.
-3. **Pedidos** → **Novo pedido**: informe o CNPJ do cliente e clique em **Abrir pedido**.
-4. Na edição do pedido, escolha a quantidade e clique em **Adicionar**. O estoque do produto diminui.
-5. Mude a quantidade ou o preço de um item: a alteração é salva ao sair do campo, ao apertar Enter ou em **Salvar**.
-6. **Remover** um item pede confirmação e devolve a quantidade ao estoque.
-7. Volte a **Pedidos**, filtre por data ou cliente e abra um pedido para ver os detalhes.
+**Cadastrar**
+
+1. No menu, abra **Produtos** e cadastre um produto com nome, preço e estoque.
+2. Abra **Clientes** e cadastre um cliente. O CNPJ precisa ser válido; para testar, use `11.222.333/0001-81`.
+
+**Fazer um pedido**
+
+3. Abra **Pedidos** e clique em **Novo pedido**. Informe o CNPJ do cliente e clique em **Abrir pedido**.
+4. Procure o produto pelo nome, escolha a quantidade e clique em **Adicionar**. O estoque do produto diminui.
+5. Para mudar a quantidade ou o preço de um item, altere o campo. A alteração é salva ao sair dele, ao apertar Enter ou no botão **Salvar**.
+6. Para tirar um item, clique em **Remover** e confirme. A quantidade volta ao estoque.
+
+**Consultar**
+
+7. Em **Pedidos**, filtre por data ou por cliente. O endereço da página guarda o filtro, então dá para recarregar ou enviar o link.
+8. Clique em um pedido para ver os detalhes. O botão **Imprimir** gera uma folha sem o menu.
+
+**Repor o estoque**
+
+9. Em **Produtos**, na parte **Entrada de estoque**, procure o produto, digite quantas unidades chegaram e clique em **Dar entrada**.
+
+**Gerar o resumo de vendas**
+
+10. O resumo por dia e produto não tem tela. No Swagger, abra **Resumo de vendas**: use `POST` para gerar o período e `GET` para consultar.
 
 Vale experimentar também o que o sistema recusa: CNPJ repetido ou inválido, e quantidade acima do estoque.
 

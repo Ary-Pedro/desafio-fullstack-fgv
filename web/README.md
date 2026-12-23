@@ -13,6 +13,10 @@ Abra `http://localhost:3000`. Por padrão o front chama a API em `http://localho
 
 Para a versão de produção, use `npm --prefix web run build` e depois `npm --prefix web run start`.
 
+## Publicar
+
+Na hospedagem do front, a pasta do projeto é `web` e a variável `NEXT_PUBLIC_API_URL` leva o endereço HTTPS da API. Ela é lida no build, então mudar o valor pede um novo deploy. Na Vercel, o site sai marcado para não aparecer em buscadores.
+
 ## Testes
 
 `web/tests` tem os testes de unidade e de componente (Vitest), que não precisam da API.
