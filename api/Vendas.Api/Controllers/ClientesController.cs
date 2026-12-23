@@ -40,6 +40,9 @@ public class ClientesController(IClienteService servico) : ControllerBase
     [ProducesResponseType<ClienteResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Criar([FromBody] CriarClienteRequest request, CancellationToken ct = default) =>
-        StatusCode(StatusCodes.Status201Created, await servico.CriarAsync(request, ct));
+    public async Task<IActionResult> Criar([FromBody] CriarClienteRequest request, CancellationToken ct = default)
+    {
+        var cliente = await servico.CriarAsync(request, ct);
+        return CreatedAtAction(nameof(Obter), new { id = cliente.CodCliente }, cliente);
+    }
 }

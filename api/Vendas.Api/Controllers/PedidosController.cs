@@ -7,6 +7,7 @@ using Vendas.Api.Services;
 
 namespace Vendas.Api.Controllers;
 
+// As rotas de item devolvem o pedido inteiro, para a tela atualizar total e estoque sem outra consulta.
 [ApiController]
 [Route("api/pedidos")]
 public class PedidosController(IPedidoService pedidos, IItemPedidoService itens) : ControllerBase

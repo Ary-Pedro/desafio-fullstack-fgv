@@ -1,6 +1,4 @@
 using Microsoft.AspNetCore.HttpLogging;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Infrastructure;
 using System.Text.Json.Serialization;
 using Vendas.Api.Documentacao;
 using Vendas.Api.Data;
@@ -9,33 +7,21 @@ using Vendas.Api.Repositories;
 using Vendas.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
-var camposNumericos = new HashSet<string> { "preco", "precoUnitario", "quantidade", "estoque" };
 
-// Número escrito como texto ("5") seria aceito em silêncio; Strict recusa.
-builder.Services.AddControllers(o =>
-    o.ModelBindingMessageProvider.SetMissingRequestBodyRequiredValueAccessor(() => ErrosDeEntrada.MensagemCorpoVazio))
-    .AddJsonOptions(o => o.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict)
-    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = contexto =>
-{
-    var logger = contexto.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
-    foreach (var (chave, entrada) in contexto.ModelState
-        .Where(e => camposNumericos.Contains(ErrosDeEntrada.NomeDoCampo(e.Key))))
-        foreach (var erro in entrada!.Errors)
-            logger.LogWarning("Valor recusado. Rota {Rota}, campo {Campo}: {Motivo}.",
-                contexto.HttpContext.Request.Path, ErrosDeEntrada.NomeDoCampo(chave), ErrosDeEntrada.Mensagem(chave, erro));
-
-    var problema = contexto.HttpContext.RequestServices.GetRequiredService<ProblemDetailsFactory>()
-        .CreateValidationProblemDetails(contexto.HttpContext, ErrosDeEntrada.Traduzir(contexto.ModelState));
-    return new BadRequestObjectResult(problema);
-});
+// Recusa número enviado como texto ("5"), que o ASP.NET aceitaria por padrão.
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 builder.Services.AddDocumentacaoApi();
-builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<ErrosHandler>();
+builder.Services.AddTratamentoDeErros();
+// Registra só método, caminho, status e duração. O corpo e os filtros ficam fora do log porque podem ter CNPJ e e-mail.
 builder.Services.AddHttpLogging(o => o.LoggingFields = HttpLoggingFields.RequestMethod
     | HttpLoggingFields.RequestPath | HttpLoggingFields.ResponseStatusCode | HttpLoggingFields.Duration);
+// No navegador, só o endereço do front pode chamar a API.
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(builder.Configuration["Cors:Origem"]!).AllowAnyHeader().AllowAnyMethod()));
 
+// A fábrica só guarda a string de conexão, então uma serve para toda a API.
+// Services e Repositories são criados a cada requisição.
 builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
@@ -53,20 +39,30 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("Banco:CriarAoIniciar"))
     await BancoInicializador.GarantirAsync(app.Configuration.GetConnectionString("Vendas")!);
 
-app.UseExceptionHandler();
+// Vem antes do tratamento de erros para registrar o status final da resposta.
+app.UseHttpLogging();
+// Cabeçalhos de segurança: o navegador não tenta adivinhar o tipo do conteúdo nem abre a resposta dentro de outro site.
 app.Use(async (contexto, proximo) =>
 {
-    contexto.Response.Headers["X-Content-Type-Options"] = "nosniff";
-    contexto.Response.Headers["X-Frame-Options"] = "DENY";
+    // São incluídos só na hora de enviar, porque o tratamento de erros apaga os cabeçalhos definidos antes.
+    contexto.Response.OnStarting(() =>
+    {
+        contexto.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        contexto.Response.Headers["X-Frame-Options"] = "DENY";
+        return Task.CompletedTask;
+    });
     await proximo(contexto);
 });
-app.UseHttpLogging();
+app.UseExceptionHandler();
+// Rota ou método que não existe também responde no formato de erro da API, em vez de voltar sem corpo.
+app.UseStatusCodePages();
 app.UseCors();
 
-// Fora do desenvolvimento, o Swagger só aparece quando ligado de propósito.
+// Em produção, o Swagger só aparece se Swagger:Habilitado estiver ligado.
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Habilitado"))
     app.UsarSwagger();
 
+// Informa só se a API está no ar, sem consultar o banco. Os testes E2E esperam esta resposta para começar.
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
     .WithTags("Saúde")
     .WithSummary("Conferir se a API está no ar");
@@ -74,5 +70,5 @@ app.MapControllers();
 
 app.Run();
 
-// Expõe o ponto de entrada para o WebApplicationFactory dos testes de integração.
+// Deixa a classe Program visível para os testes de integração, que sobem a API em memória.
 public partial class Program { }

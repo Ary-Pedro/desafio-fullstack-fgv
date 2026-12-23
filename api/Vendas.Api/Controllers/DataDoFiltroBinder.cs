@@ -3,19 +3,22 @@ using Vendas.Api.Models;
 
 namespace Vendas.Api.Controllers;
 
-// Datas dos filtros: dd/mm/aaaa ou aaaa-mm-dd. O binder padrão de DateOnly depende da cultura da máquina.
+// Lê as datas dos filtros em dd/mm/aaaa ou aaaa-mm-dd.
+// Sem isto, o ASP.NET leria no padrão americano: 03/04/2026 viraria 4 de março.
 public class DataDoFiltroBinder : IModelBinder
 {
     public Task BindModelAsync(ModelBindingContext contexto)
     {
         var texto = contexto.ValueProvider.GetValue(contexto.ModelName).FirstValue;
-        if (string.IsNullOrEmpty(texto))
+        var vazia = string.IsNullOrEmpty(texto);
+        if (vazia && !contexto.ModelMetadata.IsRequired)
             contexto.Result = ModelBindingResult.Success(null);
         else if (FormatoData.Tentar(texto, out var data))
             contexto.Result = ModelBindingResult.Success(data);
         else
         {
-            contexto.ModelState.AddModelError(contexto.ModelName, FormatoData.Mensagem);
+            // Usa FieldName porque ModelName vem vazio quando o parâmetro não é enviado.
+            contexto.ModelState.AddModelError(contexto.FieldName, vazia ? $"Informe {contexto.FieldName}." : FormatoData.Mensagem);
             contexto.Result = ModelBindingResult.Failed();
         }
         return Task.CompletedTask;

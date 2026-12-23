@@ -19,7 +19,7 @@ public static class DocumentacaoApi
         4. **Itens do pedido** → incluir o produto (use o `codPedido` em `id`), alterar e remover.
         5. **Pedidos** → consultar o pedido e conferir o total.
 
-        Erros voltam com o motivo no campo `detail`. Repetir um CNPJ ou pedir mais que o estoque são bons testes de recusa.
+        Erros voltam com o motivo no campo `detail`; os de preenchimento, em `errors`, um por campo. Repetir um CNPJ ou pedir mais que o estoque são bons testes de recusa.
         """;
 
     // Ordem em que as seções aparecem: a mesma do roteiro.
@@ -45,7 +45,7 @@ public static class DocumentacaoApi
 
     public static IServiceCollection AddDocumentacaoApi(this IServiceCollection servicos)
     {
-        // Sem isto o OpenAPI descreve os números como "inteiro ou texto", e o Swagger recusa os parâmetros de rota.
+        // Sem isto, a documentação descreve os números como "inteiro ou texto", e o Swagger não aceita o código digitado na rota.
         servicos.ConfigureHttpJsonOptions(o => o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 
         return servicos.AddOpenApi(o =>
@@ -61,7 +61,7 @@ public static class DocumentacaoApi
             {
                 if (Exemplos.TryGetValue(contexto.JsonTypeInfo.Type, out var exemplo))
                     esquema.Examples = [exemplo.DeepClone()];
-                // O resumo escreve a data como dd/mm/aaaa, e não no formato "date" do OpenAPI.
+                // O resumo de vendas devolve a data como dd/mm/aaaa, e não no formato padrão do OpenAPI (aaaa-mm-dd).
                 if (contexto.JsonTypeInfo.Type == typeof(VendaDiariaResponse) && esquema.Properties?["data"] is OpenApiSchema data)
                 {
                     data.Format = null;
@@ -75,7 +75,7 @@ public static class DocumentacaoApi
     public static void UsarSwagger(this WebApplication app)
     {
         app.MapOpenApi();
-        // wwwroot só guarda o visual do Swagger, por isso é servido apenas junto com ele.
+        // A pasta wwwroot só tem o visual do Swagger, então só é publicada quando ele está ligado.
         app.UseStaticFiles();
         app.UseSwaggerUI(o =>
         {
