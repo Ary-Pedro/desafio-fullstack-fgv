@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
-// Barra fina na borda de baixo do aviso. Ao terminar, fecha o aviso.
-// Pausa com o mouse ou o foco do teclado no aviso, e com a aba oculta.
+// Barra que mostra quanto tempo falta para o aviso fechar, e o fecha no fim.
+// A contagem para enquanto o mouse ou o foco do teclado está no aviso, ou quando a pessoa está em outra aba.
 export function BarraAviso({ duracao, id }: { duracao: number; id: string }) {
   const ref = useRef<HTMLDivElement>(null);
 

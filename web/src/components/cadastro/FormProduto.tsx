@@ -10,6 +10,8 @@ import { api, mensagemDeErro } from "@/lib/api";
 import { mascaraMoeda } from "@/lib/masks";
 import { produtoSchema } from "@/lib/schemas";
 
+// No formulário os valores são texto e, depois de validados, viram número.
+// Por isso há um tipo para a entrada e outro para a saída.
 type Entrada = z.input<typeof produtoSchema>;
 type Saida = z.output<typeof produtoSchema>;
 export function FormProduto({ aoCadastrar }: { aoCadastrar?: () => void }) {

@@ -4,10 +4,12 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 
 type Props = { aberto: boolean; titulo: string; aoFechar: () => void; children: ReactNode };
 
+// Usa o <dialog> do navegador, que já prende o foco do teclado na janela e o devolve ao fechar.
 export function Modal({ aberto, titulo, aoFechar, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const tituloId = useId();
-  // Só fecha se o clique começou e terminou no fundo: arrastar uma seleção para fora não conta.
+  // Guarda se o clique começou fora da janela.
+  // Selecionar um texto e soltar o mouse do lado de fora não deve fechá-la.
   const pressionouFora = useRef(false);
 
   useEffect(() => {
@@ -20,6 +22,7 @@ export function Modal({ aberto, titulo, aoFechar, children }: Props) {
   return (
     <dialog
       ref={ref}
+      // A tecla Esc também chama aoFechar, para a janela não fechar durante um envio.
       onCancel={(e) => { e.preventDefault(); aoFechar(); }}
       aria-labelledby={tituloId}
       onMouseDown={(e) => { pressionouFora.current = e.target === e.currentTarget; }}

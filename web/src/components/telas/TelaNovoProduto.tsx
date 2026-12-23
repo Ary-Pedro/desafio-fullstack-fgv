@@ -5,6 +5,7 @@ import { FormProduto } from "@/components/cadastro/FormProduto";
 import { EntradaEstoque } from "@/components/produtos/EntradaEstoque";
 import { useProdutos } from "@/hooks/useProdutos";
 
+// O cadastro e a entrada de estoque usam a mesma lista de produtos. Assim, o produto novo já aparece embaixo.
 export function TelaNovoProduto({ busca }: { busca?: string }) {
   const catalogo = useProdutos(busca);
   return (

@@ -12,6 +12,7 @@ type Props = {
 };
 
 export function ConfirmDialog({ aberto, titulo, mensagem, rotuloConfirmar, carregando = false, aoConfirmar, aoCancelar }: Props) {
+  // Durante o envio, não dá para fechar nem cancelar, porque a API já pode ter feito a ação.
   return (
     <Modal aberto={aberto} titulo={titulo} aoFechar={carregando ? () => {} : aoCancelar}>
       <p className="text-sm text-texto-secundario">{mensagem}</p>

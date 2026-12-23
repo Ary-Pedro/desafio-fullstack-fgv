@@ -28,6 +28,7 @@ export function FormCliente() {
       avisarSucesso("Cliente cadastrado.");
       reset();
     } catch (e) {
+      // O erro de CNPJ repetido (409) aparece no próprio campo. Os outros aparecem no aviso.
       if (e instanceof ApiError && e.status === 409) setError("cnpj", { message: e.message });
       else avisarErro(mensagemDeErro(e));
     }
