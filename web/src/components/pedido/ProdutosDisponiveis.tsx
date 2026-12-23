@@ -21,6 +21,7 @@ function LinhaProduto({ produto, ocupado, aoAdicionar }: LinhaProps) {
   // Vazio ou 0 volta a 1 e não envia; acima do estoque trava no máximo.
   async function adicionar(evento: FormEvent) {
     evento.preventDefault();
+    if (semEstoque) return;
     const valor = mascaraQuantidade(quantidade, produto.estoque);
     if (!valor) {
       setQuantidade("1");
@@ -45,14 +46,15 @@ function LinhaProduto({ produto, ocupado, aoAdicionar }: LinhaProps) {
           aria-label={`Quantidade de ${produto.nome}`}
           inputMode="numeric"
           value={quantidade}
-          disabled={semEstoque}
-          aria-disabled={ocupado || undefined}
+          // Sem `disabled`: quando a inclusão zera o estoque, o foco continua na linha.
+          readOnly={semEstoque}
+          aria-disabled={semEstoque || ocupado || undefined}
           dica={dicaQuantidade(quantidade, produto.estoque)}
           onChange={(e) => setQuantidade(mascaraQuantidade(e.target.value, produto.estoque))}
           onBlur={() => setQuantidade((q) => q || "1")}
-          className="w-24 text-right"
+          className={`w-24 text-right ${semEstoque ? "opacity-50" : ""}`}
         />
-        <Button type="submit" variante="secondary" disabled={semEstoque} aria-disabled={ocupado || undefined} className="mt-6 aria-disabled:opacity-50">Adicionar</Button>
+        <Button type="submit" variante="secondary" aria-disabled={semEstoque || ocupado || undefined} className="mt-6 aria-disabled:opacity-50">Adicionar</Button>
       </form>
     </li>
   );

@@ -7,7 +7,7 @@ O que já foi entregue e o que falta.
 - [x] Base: camada de rede, máscaras, componentes e rotas
 - [x] Lista de pedidos e cadastros
 - [x] Itens e detalhe do pedido
-- [ ] Conferência no navegador
+- [x] Conferência no navegador
 - [ ] Revisão final e tag `v1.0.0`
 
 ## Extras
