@@ -1,5 +1,80 @@
 @Vendas.Api_HostAddress = http://localhost:5080
 
+GET {{Vendas.Api_HostAddress}}/health
+
+###
+
+GET {{Vendas.Api_HostAddress}}/api/clientes
+
+###
+
+POST {{Vendas.Api_HostAddress}}/api/clientes
+Content-Type: application/json
+
+{
+  "cnpj": "11.222.333/0001-81",
+  "nome": "Cliente Teste",
+  "email": "cliente@teste.com"
+}
+
+###
+
+GET {{Vendas.Api_HostAddress}}/api/produtos
+
+###
+
+POST {{Vendas.Api_HostAddress}}/api/produtos
+Content-Type: application/json
+
+{
+  "nome": "Monitor",
+  "preco": 899.90,
+  "estoque": 5
+}
+
+###
+
+GET {{Vendas.Api_HostAddress}}/api/pedidos?page=1&pageSize=20
+
+###
+
+POST {{Vendas.Api_HostAddress}}/api/pedidos
+Content-Type: application/json
+
+{
+  "cnpj": "11222333000181"
+}
+
+###
+
+GET {{Vendas.Api_HostAddress}}/api/pedidos/1
+
+###
+
+POST {{Vendas.Api_HostAddress}}/api/pedidos/1/itens
+Content-Type: application/json
+
+{
+  "codProduto": 1,
+  "quantidade": 2
+}
+
+###
+
+PUT {{Vendas.Api_HostAddress}}/api/pedidos/1/itens/1
+Content-Type: application/json
+
+{
+  "quantidade": 3,
+  "precoUnitario": 899.90
+}
+
+###
+
+DELETE {{Vendas.Api_HostAddress}}/api/pedidos/1/itens/1
+
+###
+
 GET {{Vendas.Api_HostAddress}}/openapi/v1.json
 Accept: application/json
 

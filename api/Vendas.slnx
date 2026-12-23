@@ -4,5 +4,6 @@
     <File Path="README.md" />
     <File Path="ARQUITETURA.md" />
     <File Path="TODO.md" />
+    <File Path="db/schema.sql" />
   </Folder>
 </Solution>
