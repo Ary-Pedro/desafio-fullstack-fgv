@@ -2,22 +2,22 @@ import { Button } from "./Button";
 import { Modal } from "./Modal";
 
 type Props = {
-  isOpen: boolean;
-  title: string;
-  message: string;
-  confirmLabel: string;
-  isLoading?: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
+  aberto: boolean;
+  titulo: string;
+  mensagem: string;
+  rotuloConfirmar: string;
+  carregando?: boolean;
+  aoConfirmar: () => void;
+  aoCancelar: () => void;
 };
 
-export function ConfirmDialog({ isOpen, title, message, confirmLabel, isLoading = false, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ aberto, titulo, mensagem, rotuloConfirmar, carregando = false, aoConfirmar, aoCancelar }: Props) {
   return (
-    <Modal isOpen={isOpen} title={title} onClose={isLoading ? () => {} : onCancel}>
-      <p className="text-sm text-texto-secundario">{message}</p>
+    <Modal aberto={aberto} titulo={titulo} aoFechar={carregando ? () => {} : aoCancelar}>
+      <p className="text-sm text-texto-secundario">{mensagem}</p>
       <div className="mt-6 flex justify-end gap-3">
-        <Button variant="secondary" onClick={onCancel} disabled={isLoading}>Cancelar</Button>
-        <Button variant="danger" onClick={onConfirm} isLoading={isLoading}>{confirmLabel}</Button>
+        <Button variante="secondary" onClick={aoCancelar} disabled={carregando}>Cancelar</Button>
+        <Button variante="danger" onClick={aoConfirmar} carregando={carregando}>{rotuloConfirmar}</Button>
       </div>
     </Modal>
   );

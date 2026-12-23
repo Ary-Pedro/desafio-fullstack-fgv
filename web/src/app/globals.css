@@ -13,3 +13,25 @@
   --color-fundo: #f8f9fa;
   --color-cartao: #ffffff;
 }
+
+/* Aviso: o X fica dentro da caixa, à direita (o padrão do sonner é pendurado no canto de fora). */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  padding-right: 3rem;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+  top: 50%;
+  right: 0.75rem;
+  left: auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  transform: translateY(-50%);
+  border: 0 !important;
+  border-radius: 0.5rem;
+  background: transparent !important;
+  color: inherit !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:hover {
+  background: rgb(0 0 0 / 0.06) !important;
+}

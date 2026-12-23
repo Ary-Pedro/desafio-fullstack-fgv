@@ -1,6 +1,6 @@
 import type { Cliente, FiltroPedidos, Pagina, Pedido, PedidoResumo, Produto } from "./types";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5080";
+const URL_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5080";
 
 export class ApiError extends Error {
   status: number;
@@ -8,6 +8,10 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+export function mensagemDeErro(erro: unknown): string {
+  return erro instanceof Error ? erro.message : "Erro inesperado.";
 }
 
 type CorpoErro = { detail?: string; title?: string; errors?: Record<string, string[]> };
@@ -21,7 +25,7 @@ function mensagemDe(corpo: CorpoErro | null): string {
 async function requisitar<T>(caminho: string, init?: RequestInit): Promise<T> {
   let resposta: Response;
   try {
-    resposta = await fetch(BASE + caminho, {
+    resposta = await fetch(URL_BASE + caminho, {
       ...init,
       headers: { "Content-Type": "application/json" },
     });

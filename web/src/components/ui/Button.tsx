@@ -8,17 +8,17 @@ const estilos: Record<Variante, string> = {
   danger: "bg-perigo text-white hover:opacity-90",
 };
 
-type Props = ComponentProps<"button"> & { variant?: Variante; isLoading?: boolean };
+type Props = ComponentProps<"button"> & { variante?: Variante; carregando?: boolean };
 
-export function Button({ variant = "primary", isLoading = false, disabled, className = "", children, ...props }: Props) {
+export function Button({ variante = "primary", carregando = false, disabled, className = "", children, ...props }: Props) {
   return (
     <button
       {...props}
-      disabled={disabled || isLoading}
-      aria-busy={isLoading || undefined}
-      className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-50 ${estilos[variant]} ${className}`}
+      disabled={disabled || carregando}
+      aria-busy={carregando || undefined}
+      className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-50 ${estilos[variante]} ${className}`}
     >
-      {isLoading && <span aria-hidden className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+      {carregando && <span aria-hidden className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}
       {children}
     </button>
   );

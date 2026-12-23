@@ -1,14 +1,13 @@
 import { z } from "zod";
-import { paraNumero } from "./masks";
+import { cnpjValido, formatarQuantidade, paraNumero, TETO_PRECO, TETO_QUANTIDADE } from "./masks";
 
-const faixaPreco = (texto: string) => {
-  const n = paraNumero(texto);
-  return n >= 0.01 && n <= 9999999.99;
-};
-
-export const cnpjSchema = z
+const precoSchema = z
   .string()
-  .refine((v) => v.replace(/[^a-zA-Z0-9]/g, "").length === 14, "CNPJ inválido.");
+  .refine((texto) => paraNumero(texto) >= 0.01, "Preço deve ser no mínimo R$ 0,01.")
+  .refine((texto) => paraNumero(texto) <= TETO_PRECO, "Preço acima do limite do sistema.")
+  .transform(paraNumero);
+
+export const cnpjSchema = z.string().refine(cnpjValido, "CNPJ inválido.");
 
 const nomeSchema = z.string().trim().min(1, "Informe o nome.").max(150, "Nome deve ter até 150 caracteres.");
 
@@ -20,10 +19,7 @@ export const clienteSchema = z.object({
 
 export const produtoSchema = z.object({
   nome: nomeSchema,
-  preco: z
-    .string()
-    .refine(faixaPreco, "Preço deve ficar entre R$ 0,01 e R$ 9.999.999,99.")
-    .transform(paraNumero),
+  preco: precoSchema,
   estoque: z
     .string()
     .regex(/^\d+$/, "Estoque deve ser um número inteiro.")
@@ -37,9 +33,6 @@ export const itemSchema = z.object({
     .string()
     .regex(/^\d+$/, "Quantidade deve ser um número inteiro.")
     .transform(Number)
-    .refine((n) => n >= 1 && n <= 100000, "Quantidade deve ficar entre 1 e 100.000."),
-  precoUnitario: z
-    .string()
-    .refine(faixaPreco, "Preço deve ficar entre R$ 0,01 e R$ 9.999.999,99.")
-    .transform(paraNumero),
+    .refine((n) => n >= 1 && n <= TETO_QUANTIDADE, `Quantidade deve ficar entre 1 e ${formatarQuantidade(TETO_QUANTIDADE)}.`),
+  precoUnitario: precoSchema,
 });
