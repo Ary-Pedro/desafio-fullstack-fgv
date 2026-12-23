@@ -97,8 +97,8 @@ public sealed class FakeProdutoRepository(FakeBanco banco) : IProdutoRepository
         return Task.FromResult<ProdutoResponse?>(new ProdutoResponse(atual.CodProduto, atual.Nome, atual.Preco, atual.Estoque));
     }
 
-    public Task<bool> ExisteAsync(int codProduto, CancellationToken ct) =>
-        Task.FromResult(banco.Produtos.ContainsKey(codProduto));
+    public Task<ProdutoResponse?> ObterAsync(int codProduto, CancellationToken ct) =>
+        Task.FromResult(banco.Produtos.TryGetValue(codProduto, out var p) ? new ProdutoResponse(p.CodProduto, p.Nome, p.Preco, p.Estoque) : null);
 
     public Task<ProdutoResponse> InserirAsync(Produto produto, CancellationToken ct)
     {

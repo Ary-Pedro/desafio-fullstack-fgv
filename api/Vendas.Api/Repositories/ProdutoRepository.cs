@@ -9,7 +9,7 @@ public interface IProdutoRepository
 {
     Task<PaginaResponse<ProdutoResponse>> ListarAsync(string? busca, int page, int pageSize, CancellationToken ct);
     Task<ProdutoResponse?> SomarEstoqueAsync(int codProduto, int quantidade, CancellationToken ct);
-    Task<bool> ExisteAsync(int codProduto, CancellationToken ct);
+    Task<ProdutoResponse?> ObterAsync(int codProduto, CancellationToken ct);
     Task<ProdutoResponse> InserirAsync(Produto produto, CancellationToken ct);
 }
 
@@ -63,14 +63,13 @@ public class ProdutoRepository(IDbConnectionFactory fabrica) : IProdutoRepositor
             cancellationToken: ct));
     }
 
-    public async Task<bool> ExisteAsync(int codProduto, CancellationToken ct)
+    public async Task<ProdutoResponse?> ObterAsync(int codProduto, CancellationToken ct)
     {
-        const string sql = """
-            SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM Produto WHERE CodProduto = @CodProduto) THEN 1 ELSE 0 END AS BIT);
-            """;
+        const string sql = "SELECT CodProduto, Nome, Preco, Estoque FROM Produto WHERE CodProduto = @CodProduto;";
 
         await using var conexao = await fabrica.OpenAsync(ct);
-        return await conexao.QuerySingleAsync<bool>(new CommandDefinition(sql, new { CodProduto = codProduto }, cancellationToken: ct));
+        return await conexao.QuerySingleOrDefaultAsync<ProdutoResponse>(
+            new CommandDefinition(sql, new { CodProduto = codProduto }, cancellationToken: ct));
     }
 
     public async Task<ProdutoResponse> InserirAsync(Produto produto, CancellationToken ct)

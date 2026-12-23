@@ -51,6 +51,10 @@ Content-Type: application/json
 
 ###
 
+GET {{Vendas.Api_HostAddress}}/api/produtos/1
+
+###
+
 POST {{Vendas.Api_HostAddress}}/api/produtos/1/estoque
 Content-Type: application/json
 

@@ -24,6 +24,19 @@ public class ProdutosIntegracaoTests(BancoProdutosFixture banco)
         Assert.Equal("Monitor 24", produto.Nome);
         Assert.Equal(1234.50m, produto.Preco);
         Assert.Equal(5, produto.Estoque);
+        Assert.Equal($"/api/produtos/{produto.CodProduto}", r.Headers.Location?.AbsolutePath);
+        Assert.Equal(produto, await (await Http.GetAsync(r.Headers.Location)).LerAsync<ProdutoResponse>());
+    }
+
+    [Theory]
+    [InlineData("2147483000", HttpStatusCode.NotFound, "Produto não encontrado.")]
+    [InlineData("abc", HttpStatusCode.BadRequest, "Valor inválido no campo id.")]
+    public async Task VerProdutoComCodigoErrado_RecusaComMotivo(string id, HttpStatusCode status, string mensagem)
+    {
+        var r = await Http.GetAsync($"/api/produtos/{id}");
+
+        Assert.Equal(status, r.StatusCode);
+        Assert.Contains(mensagem, await r.TextosAsync());
     }
 
     [Theory]

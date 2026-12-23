@@ -24,14 +24,27 @@ public class ProdutosController(IProdutoService servico) : ControllerBase
         CancellationToken ct = default) =>
         Ok(await servico.ListarAsync(busca, page, pageSize, ct));
 
+    [HttpGet("{id}")]
+    [Tags("Produtos")]
+    [EndpointSummary("Ver um produto")]
+    [EndpointDescription("Nome, preço e estoque atual.")]
+    [ProducesResponseType<ProdutoResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Obter([Description("Código do produto")] int id, CancellationToken ct = default) =>
+        Ok(await servico.ObterAsync(id, ct));
+
     [HttpPost]
     [Tags("Produtos")]
     [EndpointSummary("Cadastrar produto")]
     [EndpointDescription("Preço de 0,01 a 9.999.999,99 e estoque de 0 a 1.000.000.")]
     [ProducesResponseType<ProdutoResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Criar([FromBody] CriarProdutoRequest request, CancellationToken ct = default) =>
-        StatusCode(StatusCodes.Status201Created, await servico.CriarAsync(request, ct));
+    public async Task<IActionResult> Criar([FromBody] CriarProdutoRequest request, CancellationToken ct = default)
+    {
+        var produto = await servico.CriarAsync(request, ct);
+        return CreatedAtAction(nameof(Obter), new { id = produto.CodProduto }, produto);
+    }
 
     [HttpPost("{id}/estoque")]
     [Tags("Produtos")]
@@ -41,6 +54,6 @@ public class ProdutosController(IProdutoService servico) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> EntradaEstoque([Description("codProduto do produto")] int id, [FromBody] EntradaEstoqueRequest request, CancellationToken ct = default) =>
+    public async Task<IActionResult> EntradaEstoque([Description("Código do produto")] int id, [FromBody] EntradaEstoqueRequest request, CancellationToken ct = default) =>
         Ok(await servico.EntradaEstoqueAsync(id, request, ct));
 }

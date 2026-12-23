@@ -11,6 +11,7 @@ Rotas, banco, publicação e testes da API. Para rodar o projeto, siga o [README
 | `GET /api/clientes/{id}` | Mostra um cliente |
 | `GET /api/produtos` | Lista os produtos com o estoque atual, com busca por nome |
 | `POST /api/produtos` | Cadastra um produto |
+| `GET /api/produtos/{id}` | Mostra um produto com o estoque atual |
 | `POST /api/produtos/{id}/estoque` | Dá entrada de unidades no estoque |
 | `GET /api/pedidos` | Lista os pedidos, com filtro por período e cliente |
 | `POST /api/pedidos` | Abre um pedido pelo CNPJ do cliente |
