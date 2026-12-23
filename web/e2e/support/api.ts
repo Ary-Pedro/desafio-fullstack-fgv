@@ -12,14 +12,13 @@ export type Pedido = {
   itens: { codProduto: number; nomeProduto: string; quantidade: number; precoUnitario: number; subtotal: number }[];
 };
 
-
 export async function criarClienteApi(
   request: APIRequestContext,
   cnpj: string = cnpjNovo(),
-  nome: string = `Cliente ${cnpj.slice(-4)}`,
+  nome: string = `Cliente ${cnpj.slice(0, 8)}`,
 ): Promise<Cliente> {
   const r = await request.post(`${API}/api/clientes`, {
-    data: { cnpj, nome, email: `contato${cnpj.slice(-6)}@exemplo.com.br` },
+    data: { cnpj, nome, email: `contato${cnpj.slice(0, 8)}@exemplo.com.br` },
   });
   expect(r.status(), await r.text()).toBe(201);
   return r.json();

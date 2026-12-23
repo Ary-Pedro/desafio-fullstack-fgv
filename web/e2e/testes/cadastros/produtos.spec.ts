@@ -27,12 +27,12 @@ test.describe("Cadastro de produto", () => {
 
   test("preço vazio mostra o mínimo de R$ 0,01", async ({ page }) => {
     await cadastrarProdutoUI(page, "Produto Sem Preço", "", "3");
-    await expect(page.getByText("Preço deve ser no mínimo R$ 0,01.")).toBeVisible();
+    await expect(page.getByText("Preço deve estar entre 0,01 e 9.999.999,99.")).toBeVisible();
   });
 
   test("preço zero mostra o mínimo de R$ 0,01", async ({ page }) => {
     await cadastrarProdutoUI(page, "Produto Preço Zero", "0", "3");
-    await expect(page.getByText("Preço deve ser no mínimo R$ 0,01.")).toBeVisible();
+    await expect(page.getByText("Preço deve estar entre 0,01 e 9.999.999,99.")).toBeVisible();
   });
 
   test("estoque vazio mostra que deve ser inteiro", async ({ page }) => {
@@ -47,7 +47,7 @@ test.describe("Cadastro de produto", () => {
 
   test("estoque acima de 1.000.000 mostra o limite", async ({ page }) => {
     await cadastrarProdutoUI(page, "Produto Estoque Alto", "1000", "1000001");
-    await expect(page.getByText("Estoque deve ser no máximo 1.000.000.")).toBeVisible();
+    await expect(page.getByText("Estoque deve estar entre 0 e 1.000.000.")).toBeVisible();
   });
 
   test("campos inválidos não enviam requisição", async ({ page }) => {

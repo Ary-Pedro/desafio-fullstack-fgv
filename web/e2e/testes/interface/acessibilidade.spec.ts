@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { API, cnpjNovo, criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, procurarProduto, totalDoPedido } from "../../support";
+import { abrirPedidos, API, cnpjNovo, criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, procurarProduto, totalDoPedido, marcaNova } from "../../support";
 
 // Verificação automática (WCAG 2.2 AA) em cada tela e os recursos de teclado e leitor de tela.
 
@@ -12,7 +12,7 @@ async function semViolacoes(page: Page) {
 }
 
 async function pedidoComItem(request: Parameters<typeof criarClienteApi>[0]) {
-  const nome = `Caneta Acessível ${cnpjNovo().slice(-8)}`;
+  const nome = `Caneta Acessível ${marcaNova()}`;
   const cliente = await criarClienteApi(request, cnpjNovo());
   const pedido = await criarPedidoApi(request, cliente.cnpj);
   const produto = await criarProdutoApi(request, nome, 4, 10);
@@ -23,7 +23,7 @@ async function pedidoComItem(request: Parameters<typeof criarClienteApi>[0]) {
 test.describe("Acessibilidade", () => {
   test("lista, filtro de cliente e janela de novo pedido sem violações", async ({ page, request }) => {
     await pedidoComItem(request);
-    await page.goto("/");
+    await abrirPedidos(page);
     await expect(page.getByRole("table")).toBeVisible();
     await semViolacoes(page);
 
@@ -70,7 +70,7 @@ test.describe("Acessibilidade", () => {
   });
 
   test("o primeiro Tab oferece pular para o conteúdo", async ({ page }) => {
-    await page.goto("/");
+    await abrirPedidos(page);
     await page.keyboard.press("Tab");
     const atalho = page.getByRole("link", { name: "Pular para o conteúdo" });
     await expect(atalho).toBeFocused();
@@ -88,7 +88,7 @@ test.describe("Acessibilidade", () => {
   });
 
   test("a janela fecha ao clicar fora, sem criar pedido", async ({ page }) => {
-    await page.goto("/");
+    await abrirPedidos(page);
     await page.getByRole("main").getByRole("button", { name: "Novo pedido" }).first().click();
     const dialogo = page.getByRole("dialog", { name: "Novo pedido" });
     await expect(dialogo).toBeVisible();

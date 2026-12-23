@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { cnpjNovo, criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, linhaDoItem, linhaDoProduto, procurarProduto } from "../../support";
+import { abrirPedidos, cnpjNovo, criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, linhaDoItem, linhaDoProduto, procurarProduto } from "../../support";
 
 // Teclado: as telas se usam só com Tab, Enter, Espaço e Esc.
 
 test.describe("Teclado", () => {
   test("Enter abre o Novo pedido e Esc fecha sem criar pedido", async ({ page }) => {
-    await page.goto("/");
+    await abrirPedidos(page);
     await page.getByRole("main").getByRole("button", { name: "Novo pedido" }).first().focus();
     await page.keyboard.press("Enter");
     const dialogo = page.getByRole("dialog", { name: "Novo pedido" });
@@ -16,7 +16,7 @@ test.describe("Teclado", () => {
 
   test("abre o pedido só com teclado (CNPJ e Enter)", async ({ page, request }) => {
     const cliente = await criarClienteApi(request, cnpjNovo());
-    await page.goto("/");
+    await abrirPedidos(page);
     await page.getByRole("main").getByRole("button", { name: "Novo pedido" }).first().focus();
     await page.keyboard.press("Enter");
     await page.getByLabel("CNPJ do cliente").focus();
@@ -56,8 +56,8 @@ test.describe("Teclado", () => {
 
   test("escolher cliente na busca só com Enter e digitação", async ({ page, request }) => {
     const cnpj = cnpjNovo();
-    const cliente = await criarClienteApi(request, cnpj, `Cliente Teclado ${cnpj.slice(-4)}`);
-    await page.goto("/");
+    const cliente = await criarClienteApi(request, cnpj, `Cliente Teclado ${cnpj.slice(0, 8)}`);
+    await abrirPedidos(page);
     await page.getByRole("button", { name: /^Cliente/ }).focus();
     await page.keyboard.press("Enter");
     const busca = page.getByRole("combobox", { name: "Buscar em Cliente" });

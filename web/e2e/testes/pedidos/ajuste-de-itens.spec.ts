@@ -61,7 +61,7 @@ test("ajuste de itens: altera quantidade e preço, recusa e remove", async ({ pa
     });
     await linha.getByLabel(`Preço unitário de ${MONITOR}`, { exact: true }).fill("0");
     await linha.getByRole("button", { name: "Salvar" }).click();
-    await expect(page.getByText("Preço deve ser no mínimo R$ 0,01.")).toBeVisible();
+    await expect(page.getByText("Preço deve estar entre 0,01 e 9.999.999,99.")).toBeVisible();
     await expect(totalDoPedido(page)).toHaveText(reais(2399.7));
     expect(requisicoes).toHaveLength(0);
   });

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CNPJ_NAO_CADASTRADO, abrirNovoPedido, cnpjNovo, criarClienteApi } from "../../support";
+import { abrirPedidos, CNPJ_NAO_CADASTRADO, abrirNovoPedido, cnpjNovo, criarClienteApi } from "../../support";
 
 // Abrir pedido (Vendedor, /): CNPJ inválido, não cadastrado (leva ao cadastro de cliente) e sucesso.
 
@@ -31,7 +31,7 @@ test.describe("Abrir pedido", () => {
   });
 
   test("Cancelar fecha o modal sem criar pedido", async ({ page }) => {
-    await page.goto("/");
+    await abrirPedidos(page);
     await page.getByRole("main").getByRole("button", { name: "Novo pedido" }).first().click();
     const dialogo = page.getByRole("dialog", { name: "Novo pedido" });
     await expect(dialogo).toBeVisible();

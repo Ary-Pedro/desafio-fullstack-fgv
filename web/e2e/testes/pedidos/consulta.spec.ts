@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  abrirPedidos,
   abrirNovoPedido,
   cadastrarClienteUI,
   cadastrarProdutoUI,
@@ -20,8 +21,8 @@ import {
 const MONITOR = "Monitor Consulta";
 const cnpj1 = cnpjNovo();
 const cnpj2 = cnpjNovo();
-const NOME_1 = `Consulta ${cnpj1.slice(-4)}`;
-const NOME_2 = `Consulta ${cnpj2.slice(-4)}`;
+const NOME_1 = `Consulta ${cnpj1.slice(0, 8)}`;
+const NOME_2 = `Consulta ${cnpj2.slice(0, 8)}`;
 
 test("consulta: filtra pedidos por cliente e data e abre o detalhe", async ({ page, request }) => {
   test.slow();
@@ -60,7 +61,7 @@ test("consulta: filtra pedidos por cliente e data e abre o detalhe", async ({ pa
   });
 
   await test.step("a lista de hoje, filtrada pelo primeiro cliente, mostra o pedido com CNPJ e valor", async () => {
-    await page.goto("/");
+    await abrirPedidos(page);
     await filtrarPorCliente(page, NOME_1);
     await page.getByLabel("Data inicial").fill(diaSP());
     await page.getByLabel("Data final").fill(diaSP());
@@ -71,14 +72,14 @@ test("consulta: filtra pedidos por cliente e data e abre o detalhe", async ({ pa
   });
 
   await test.step("filtrar pelo segundo cliente esconde o pedido do primeiro", async () => {
-    await page.goto("/");
+    await abrirPedidos(page);
     await filtrarPorCliente(page, NOME_2);
     await expect(page.getByRole("link", { name: `Pedido ${codPedido2}`, exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: `Pedido ${codPedido1}`, exact: true })).toHaveCount(0);
   });
 
   await test.step("Limpar filtros mostra os dois pedidos de novo", async () => {
-    await page.goto("/");
+    await abrirPedidos(page);
     await filtrarPorCliente(page, NOME_2);
     await page.getByRole("button", { name: "Limpar filtros" }).click();
     await expect(page.getByRole("link", { name: `Pedido ${codPedido1}`, exact: true })).toBeVisible();
@@ -86,7 +87,7 @@ test("consulta: filtra pedidos por cliente e data e abre o detalhe", async ({ pa
   });
 
   await test.step("data passada fica vazia para o primeiro cliente", async () => {
-    await page.goto("/");
+    await abrirPedidos(page);
     await filtrarPorCliente(page, NOME_1);
     await page.getByLabel("Data inicial").fill("2001-01-01");
     await page.getByLabel("Data final").fill("2001-01-01");

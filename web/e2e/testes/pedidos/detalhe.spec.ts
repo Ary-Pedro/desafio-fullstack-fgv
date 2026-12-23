@@ -11,9 +11,11 @@ test.describe("Detalhe do pedido", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("pedido inexistente na edição mostra o mesmo erro", async ({ page }) => {
+  test("pedido inexistente na edição mostra o mesmo erro e volta para os pedidos", async ({ page }) => {
     await page.goto("/pedidos/999999/editar");
     await expect(page.getByRole("main").getByRole("alert")).toHaveText("Pedido não encontrado.");
+    await page.getByRole("link", { name: "Voltar para pedidos" }).click();
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test("id que não é número leva à página não encontrada", async ({ page }) => {
@@ -23,8 +25,8 @@ test.describe("Detalhe do pedido", () => {
 
   test("o detalhe mostra CNPJ formatado, data, R$ e itens", async ({ page, request }) => {
     const cnpj = cnpjNovo();
-    const cliente = await criarClienteApi(request, cnpj, `Cliente Detalhe ${cnpj.slice(-4)}`);
-    const produto = await criarProdutoApi(request, `Caneta Detalhe ${cnpj.slice(-4)}`, 10.5, 9);
+    const cliente = await criarClienteApi(request, cnpj, `Cliente Detalhe ${cnpj.slice(0, 8)}`);
+    const produto = await criarProdutoApi(request, `Caneta Detalhe ${cnpj.slice(0, 8)}`, 10.5, 9);
     const pedido = await criarPedidoApi(request, cliente.cnpj);
     await incluirItemApi(request, pedido.codPedido, produto.codProduto, 2);
     const data = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(new Date());

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
+  abrirPedidos,
   campoQuantidade,
   criarPedidoNovo,
   criarClienteApi,
@@ -113,8 +114,12 @@ test.describe("Regressões: quantidade e preço", () => {
     await incluirItemApi(request, pedido.codPedido, produto.codProduto, 1);
     await page.goto(`/pedidos/${pedido.codPedido}/editar`);
     const linha = linhaDoItem(page, "Regressao Total");
+    const salvar = linha.getByRole("button", { name: "Salvar" });
+    // Sem nada para salvar, o botão aparece apagado.
+    await expect(salvar).toHaveCSS("opacity", "0.5");
     await campoQuantidade(linha, "Regressao Total").fill("3");
-    await linha.getByRole("button", { name: "Salvar" }).click();
+    await expect(salvar).toHaveCSS("opacity", "1");
+    await salvar.click();
     await expect(totalDoPedido(page)).toHaveText(reais(30));
   });
 });
@@ -173,7 +178,7 @@ test.describe("Regressões: foco no teclado", () => {
 test.describe("Regressões: layout e navegação", () => {
   test("a mensagem de erro do campo não desalinha o campo vizinho", async ({ page, request }) => {
     await criarClienteApi(request);
-    await page.goto("/");
+    await abrirPedidos(page);
     const inicio = page.getByLabel("Data inicial");
     const fim = page.getByLabel("Data final");
     await inicio.fill("2026-05-10");
@@ -194,7 +199,7 @@ test.describe("Regressões: layout e navegação", () => {
   test("a busca de cliente filtra em vez de mostrar a lista inteira", async ({ page, request }) => {
     await criarClienteApi(request, undefined, "Zulmira Regressao");
     await criarClienteApi(request, undefined, "Ágata Regressao");
-    await page.goto("/");
+    await abrirPedidos(page);
     await page.getByRole("button", { name: /^Cliente/ }).click();
     await page.getByRole("combobox", { name: "Buscar em Cliente" }).fill("agata regressao");
     await expect(page.getByRole("option", { name: /Ágata Regressao/ })).toBeVisible();

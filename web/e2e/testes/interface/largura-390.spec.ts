@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { cnpjNovo, criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, linhaDoProduto, procurarProduto } from "../../support";
+import { abrirPedidos, cnpjNovo, criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, linhaDoProduto, procurarProduto } from "../../support";
 
 // Largura 390 px (celular): sem rolagem horizontal da página e ações visíveis.
 test.use({ viewport: { width: 390, height: 844 } });
@@ -11,7 +11,7 @@ test.describe("Largura 390 px", () => {
   test("a lista cabe na largura e o botão Novo pedido aparece", async ({ page, request }) => {
     const cliente = await criarClienteApi(request, cnpjNovo());
     await criarPedidoApi(request, cliente.cnpj);
-    await page.goto("/");
+    await abrirPedidos(page);
     await expect(page.getByRole("link", { name: "Pedidos", exact: true })).toBeVisible();
     await expect(page.getByRole("main").getByRole("button", { name: "Novo pedido" }).first()).toBeVisible();
     expect(await semRolagemHorizontal(page)).toBeLessThanOrEqual(0);

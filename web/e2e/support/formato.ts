@@ -7,16 +7,22 @@ function digitoVerificador(numeros: number[], pesos: number[]): number {
 }
 
 let sequencia = 0;
-/** CNPJ numérico válido e inédito nesta execução (raiz de 12 dígitos + 2 verificadores). */
-export function cnpjNovo(): string {
+function cnpjInedito(final: string): string {
   sequencia += 1;
-  const raiz = (String(Date.now() % 100000).padStart(5, "0") + String(sequencia).padStart(3, "0") + "0001")
-    .split("")
-    .map(Number);
-  const d1 = digitoVerificador(raiz, PESOS_1);
-  const d2 = digitoVerificador([...raiz, d1], PESOS_2);
-  return raiz.join("") + d1 + d2;
+  // O primeiro dígito separa os testes que rodam ao mesmo tempo, porque cada processo tem a própria sequência.
+  const processo = process.env.TEST_PARALLEL_INDEX ?? "0";
+  const raiz = processo + String(Date.now() % 10000).padStart(4, "0") + String(sequencia).padStart(3, "0") + final;
+  // Na conta dos dígitos, cada caractere vale o seu código ASCII menos 48.
+  const valores = [...raiz].map((c) => c.charCodeAt(0) - 48);
+  const d1 = digitoVerificador(valores, PESOS_1);
+  const d2 = digitoVerificador([...valores, d1], PESOS_2);
+  return raiz + d1 + d2;
 }
+/** CNPJ válido e inédito nesta execução (raiz de 12 caracteres + 2 dígitos verificadores). */
+export const cnpjNovo = () => cnpjInedito("0001");
+export const cnpjComLetras = () => cnpjInedito("0A1Z");
+/** Texto inédito para compor nomes: os 8 primeiros caracteres, que mudam de um CNPJ para outro. */
+export const marcaNova = () => cnpjNovo().slice(0, 8);
 
 export const mascararCnpj = (c: string) =>
   `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}`;

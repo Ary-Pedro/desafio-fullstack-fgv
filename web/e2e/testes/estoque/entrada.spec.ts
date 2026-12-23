@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import {
-  cnpjNovo,
   criarPedidoNovo,
   criarProdutoApi,
   estoqueApi,
@@ -8,11 +7,12 @@ import {
   linhaDoItem,
   linhaDoProduto,
   procurarProduto,
+  marcaNova,
 } from "../../support";
 
 // Entrada de estoque: repor um produto e voltar a vendê-lo.
 
-const unico = (nome: string) => `${nome} ${cnpjNovo().slice(-8)}`;
+const unico = (nome: string) => `${nome} ${marcaNova()}`;
 
 test.describe("Entrada de estoque", () => {
   test("produto sem estoque: do pedido à reposição e de volta à venda", async ({ page, request }) => {
@@ -53,6 +53,27 @@ test.describe("Entrada de estoque", () => {
     await expect(page.getByText("O estoque passaria do máximo de 1.000.000 unidades.")).toBeVisible();
     await expect(campo).toHaveValue("2");
     expect(await estoqueApi(request, produto)).toBe(999_999);
+  });
+
+  test("a lista de entrada tem páginas, e registrar na segunda não volta para a primeira", async ({ page, request }) => {
+    const grupo = unico("Página Entrada");
+    for (let i = 1; i <= 12; i++) await criarProdutoApi(request, `${grupo} ${String(i).padStart(2, "0")}`, 1, 1);
+    await page.goto(`/produtos/novo?busca=${encodeURIComponent(grupo)}`);
+    const estoque = page.getByRole("region", { name: "Entrada de estoque" });
+    await expect(estoque.getByText("Página 1 de 2 · 12 produtos")).toBeVisible();
+    await expect(estoque.locator("li")).toHaveCount(10);
+
+    await estoque.getByRole("button", { name: "Próxima" }).click();
+    await expect(estoque.locator("li")).toHaveCount(2);
+    const ultimo = estoque.locator("li").filter({ hasText: `${grupo} 12` });
+    await ultimo.getByLabel(`Unidades a dar entrada em ${grupo} 12`).fill("5");
+    await ultimo.getByRole("button", { name: "Dar entrada" }).click();
+    await expect(ultimo.getByText("6 em estoque")).toBeVisible();
+    await expect(estoque.getByText("Página 2 de 2 · 12 produtos")).toBeVisible();
+
+    await estoque.getByRole("button", { name: "Anterior" }).click();
+    await expect(estoque.getByText("Página 1 de 2 · 12 produtos")).toBeVisible();
+    await expect(estoque.locator("li")).toHaveCount(10);
   });
 
   test("o produto recém-cadastrado aparece na lista de entrada", async ({ page }) => {

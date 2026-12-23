@@ -3,8 +3,18 @@ import { pedidoDoClienteApi } from "./api";
 
 // Passos repetidos nas telas. As verificações principais ficam nos testes.
 
+/** Abre a lista e espera os pedidos. Antes disso, a página pode ainda não responder a cliques. */
+export async function abrirPedidos(page: Page, parametros = "") {
+  await page.goto(`/${parametros}`);
+  await expect(page.getByRole("main").getByText("Carregando…")).toHaveCount(0);
+}
+
 export async function cadastrarClienteUI(page: Page, cnpj: string, nome: string, email: string) {
   await page.goto("/clientes/novo");
+  await enviarCliente(page, cnpj, nome, email);
+}
+
+export async function enviarCliente(page: Page, cnpj: string, nome: string, email: string) {
   await page.getByLabel("CNPJ", { exact: true }).fill(cnpj);
   await page.getByLabel("Nome", { exact: true }).fill(nome);
   await page.getByLabel("E-mail", { exact: true }).fill(email);
@@ -14,6 +24,10 @@ export async function cadastrarClienteUI(page: Page, cnpj: string, nome: string,
 /** Preço em centavos digitados (ex.: "89990" vira 899,90). */
 export async function cadastrarProdutoUI(page: Page, nome: string, precoDigitos: string, estoque: string) {
   await page.goto("/produtos/novo");
+  await enviarProduto(page, nome, precoDigitos, estoque);
+}
+
+export async function enviarProduto(page: Page, nome: string, precoDigitos: string, estoque: string) {
   await page.getByLabel("Nome", { exact: true }).fill(nome);
   await page.getByLabel("Preço (R$)", { exact: true }).fill(precoDigitos);
   await page.getByLabel("Estoque inicial", { exact: true }).fill(estoque);
@@ -21,7 +35,11 @@ export async function cadastrarProdutoUI(page: Page, nome: string, precoDigitos:
 }
 
 export async function abrirNovoPedido(page: Page, cnpj: string) {
-  await page.goto("/");
+  await abrirPedidos(page);
+  await enviarNovoPedido(page, cnpj);
+}
+
+export async function enviarNovoPedido(page: Page, cnpj: string) {
   await page.getByRole("main").getByRole("button", { name: "Novo pedido" }).first().click();
   const dialogo = page.getByRole("dialog", { name: "Novo pedido" });
   await dialogo.getByLabel("CNPJ do cliente").fill(cnpj);
