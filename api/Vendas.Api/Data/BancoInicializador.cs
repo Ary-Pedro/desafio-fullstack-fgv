@@ -18,6 +18,8 @@ public static class BancoInicializador
                 BEGIN
                     DECLARE @sql NVARCHAR(400) = N'CREATE DATABASE ' + QUOTENAME(@Nome);
                     EXEC sp_executesql @sql;
+                    SET @sql = N'ALTER DATABASE ' + QUOTENAME(@Nome) + N' SET AUTO_CLOSE OFF';
+                    EXEC sp_executesql @sql;
                 END
                 """, new { Nome = nome }, cancellationToken: ct));
         }
