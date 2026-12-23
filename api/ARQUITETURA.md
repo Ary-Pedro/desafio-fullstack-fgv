@@ -24,6 +24,10 @@ Cada alteração de item grava estoque, item e total na mesma transação. O ped
 
 O valor total é sempre calculado no servidor. Um valor acima do limite do sistema (preço, quantidade ou total) é recusado com uma mensagem clara e registrado no log. Os limites de entrada ficam em um só lugar, `Models/Limites.cs`.
 
+## Testes
+
+As regras de cada entidade e dos serviços são testadas sem banco, com repositórios falsos. As consultas, as transações e a disputa de estoque são testadas contra o SQL Server, porque um banco em memória não reproduz o SQL Server.
+
 ## Outras escolhas
 
 - O CNPJ é guardado sem máscara, com índice único, e aceita o formato alfanumérico de 2026.

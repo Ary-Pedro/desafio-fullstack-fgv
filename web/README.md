@@ -12,3 +12,21 @@ npm --prefix web run dev
 Abra `http://localhost:3000`. Por padrão o front chama a API em `http://localhost:5080`; para mudar, copie `web/.env.example` para `web/.env.local` e ajuste `NEXT_PUBLIC_API_URL`.
 
 Para a versão de produção, use `npm --prefix web run build` e depois `npm --prefix web run start`.
+
+## Testes
+
+`web/tests` tem os testes de unidade e de componente (Vitest), que não precisam da API.
+
+```
+npm --prefix web test
+```
+
+`web/e2e` tem os testes de ponta a ponta (Playwright):
+
+| Pasta | O que guarda |
+|---|---|
+| `testes` | Os cenários, separados por área: `pedidos`, `cadastros`, `interface` e `api` |
+| `fixtures` | Dados fixos usados pelos testes |
+| `support` | Preparação dos dados pela API, passos repetidos das telas e a recriação do banco |
+
+Cada teste cria os dados de que precisa, no banco `VendasE2E`, e não depende de outro. Como rodar está no [README principal](../README.md).

@@ -75,6 +75,31 @@ Vale experimentar também o que o sistema recusa: CNPJ repetido ou inválido, e 
 
 Para mudar a configuração (outro SQL Server, outro endereço da API), veja o [README da API](api/README.md) e o [README do front](web/README.md).
 
+## Rodar os testes
+
+Também na pasta raiz. Os testes precisam do LocalDB e usam bancos próprios, apagados ou recriados por eles; o banco `Vendas` não é tocado.
+
+```
+dotnet test api/Vendas.slnx
+npm --prefix web test
+```
+
+Os testes de ponta a ponta (E2E) abrem um navegador sem janela e sobem a API e o front sozinhos. **Pare antes** a API e o front que estiverem rodando.
+
+```
+npm --prefix web run test:e2e:instalar
+npm --prefix web run test:e2e
+```
+
+O primeiro comando só é necessário uma vez: ele baixa o navegador.
+
+Para ver a cobertura:
+
+```
+dotnet test api/Vendas.slnx --collect:"XPlat Code Coverage" --settings api/coverlet.runsettings
+npm --prefix web run test:cobertura
+```
+
 ## Como o projeto está montado
 
 A pasta `api` guarda as regras de negócio e o banco; a pasta `web`, as telas. As duas conversam por HTTP. Os detalhes estão na [arquitetura da API](api/ARQUITETURA.md) e na [arquitetura do front](web/ARQUITETURA.md).

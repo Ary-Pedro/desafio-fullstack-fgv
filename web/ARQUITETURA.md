@@ -19,6 +19,10 @@ As telas são cinco: lista de pedidos, detalhe, itens do pedido, cadastro de cli
 
 Na edição do pedido, a quantidade e o preço são salvos ao sair do campo ou com Enter. Subtotal, total e estoque sempre vêm da API. O campo de quantidade só aceita números dentro do disponível, e a API valida de novo.
 
+## Testes
+
+Os testes de componente conferem o que a pessoa vê e o que é enviado à API, com o `fetch` substituído. Os de ponta a ponta usam o front, a API e o banco de verdade. Todo defeito corrigido ganhou um cenário em `e2e/testes/interface/regressoes.spec.ts`.
+
 ## Visual
 
 O sistema segue a identidade de `conhecimento.fgv.br`: azul-marinho `#002D4D` no cabeçalho e nas ações principais, turquesa `#01BFBF` apenas como filete (não tem contraste para texto) e a fonte Google Sans Flex.

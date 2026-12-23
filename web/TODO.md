@@ -8,13 +8,13 @@ O que já foi entregue e o que falta.
 - [x] Lista de pedidos e cadastros
 - [x] Itens e detalhe do pedido
 - [x] Conferência no navegador
-- [ ] Revisão final e tag `v1.0.0`
+- [x] Testes unitários e E2E
+- [x] Revisão final e tag `v1.0.0`
 
 ## Extras
 
 - [ ] Entrada de estoque e impressão do pedido
 - [ ] Revisão de design e Lighthouse 90 ou mais
-- [ ] Testes unitários e E2E
 - [ ] Tag `v1.1.0`
 
 ## Melhorias
@@ -23,3 +23,4 @@ O que já foi entregue e o que falta.
 - [ ] Guardar filtros e página na URL
 - [ ] Evitar o salto do texto ao carregar a fonte
 - [ ] Paginar e buscar produtos e clientes por nome, na API e nas telas
+- [ ] Teste mutante (Stryker) nas regras críticas: CNPJ e máscaras
