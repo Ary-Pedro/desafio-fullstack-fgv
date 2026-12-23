@@ -90,6 +90,38 @@ describe("avisos (useToast)", () => {
   });
 });
 
+describe("avisos pelo teclado", () => {
+  it("pausa a barra enquanto o foco está no aviso e retoma quando ele sai", async () => {
+    const usuario = userEvent.setup();
+    const animacoes: { pause: ReturnType<typeof vi.fn>; play: ReturnType<typeof vi.fn> }[] = [];
+    const animarOriginal = Element.prototype.animate;
+    Element.prototype.animate = vi.fn(() => {
+      const animacao = { pause: vi.fn(), play: vi.fn(), cancel: vi.fn(), onfinish: null };
+      animacoes.push(animacao);
+      return animacao as unknown as Animation;
+    });
+    try {
+      renderizar(<Disparador />);
+      await usuario.click(screen.getByRole("button", { name: "sucesso" }));
+      const aviso = (await screen.findByText("Item incluído.")).closest("[data-sonner-toast]") as HTMLElement;
+      const fechar = aviso.querySelector("button") as HTMLButtonElement;
+      const tocou = () => animacoes.at(-1)!.play.mock.calls.length;
+      const antes = tocou();
+
+      fireEvent.focusIn(fechar);
+      expect(animacoes.at(-1)?.pause).toHaveBeenCalled();
+      // Foco que só muda de lugar dentro do aviso não retoma a contagem.
+      fireEvent.focusOut(fechar, { relatedTarget: aviso });
+      expect(tocou()).toBe(antes);
+
+      fireEvent.focusOut(fechar, { relatedTarget: null });
+      expect(tocou()).toBe(antes + 1);
+    } finally {
+      Element.prototype.animate = animarOriginal;
+    }
+  });
+});
+
 describe("MenuPrincipal", () => {
   it("mostra os três itens com seus links", () => {
     caminho.valor = "/";

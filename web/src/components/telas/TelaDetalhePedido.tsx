@@ -1,6 +1,7 @@
 "use client";
 
 import { TopoPedido } from "@/components/pedido/TopoPedido";
+import { Button } from "@/components/ui/Button";
 import { usePedido } from "@/hooks/usePedido";
 import { formatarData, formatarMoeda, formatarQuantidade, mascaraCnpj } from "@/lib/masks";
 
@@ -70,6 +71,10 @@ export function TelaDetalhePedido({ codPedido }: { codPedido: number }) {
               <span className="text-lg font-semibold tabular-nums">{formatarMoeda(pedido.valorTotal)}</span>
             </div>
           </section>
+
+          <Button variante="secondary" className="self-end print:hidden" onClick={() => window.print()}>
+            Imprimir
+          </Button>
         </>
       )}
     </div>

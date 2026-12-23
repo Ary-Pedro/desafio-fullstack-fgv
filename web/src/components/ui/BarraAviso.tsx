@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 // Barra fina na borda de baixo do aviso. Ao terminar, fecha o aviso.
-// Pausa com o mouse sobre o aviso ou com a aba oculta.
+// Pausa com o mouse ou o foco do teclado no aviso, e com a aba oculta.
 export function BarraAviso({ duracao, id }: { duracao: number; id: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -20,8 +20,9 @@ export function BarraAviso({ duracao, id }: { duracao: number; id: string }) {
     animacao.onfinish = () => toast.dismiss(id);
 
     let sobAviso = aviso.matches(":hover");
+    let comFoco = aviso.contains(document.activeElement);
     const sincronizar = () => {
-      if (sobAviso || document.hidden) animacao.pause();
+      if (sobAviso || comFoco || document.hidden) animacao.pause();
       else animacao.play();
     };
     const entrar = () => {
@@ -33,12 +34,25 @@ export function BarraAviso({ duracao, id }: { duracao: number; id: string }) {
       sincronizar();
     };
 
+    const focar = () => {
+      comFoco = true;
+      sincronizar();
+    };
+    const desfocar = (e: FocusEvent) => {
+      comFoco = aviso.contains(e.relatedTarget as Node | null);
+      sincronizar();
+    };
+
+    aviso.addEventListener("focusin", focar);
+    aviso.addEventListener("focusout", desfocar);
     aviso.addEventListener("pointerenter", entrar);
     aviso.addEventListener("pointerleave", sair);
     document.addEventListener("visibilitychange", sincronizar);
     sincronizar();
 
     return () => {
+      aviso.removeEventListener("focusin", focar);
+      aviso.removeEventListener("focusout", desfocar);
       aviso.removeEventListener("pointerenter", entrar);
       aviso.removeEventListener("pointerleave", sair);
       document.removeEventListener("visibilitychange", sincronizar);

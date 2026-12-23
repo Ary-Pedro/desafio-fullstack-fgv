@@ -52,6 +52,46 @@ describe("Modal", () => {
   });
 });
 
+describe("Modal: clique no fundo", () => {
+  const montar = () => {
+    const aoFechar = vi.fn();
+    renderizar(
+      <Modal aberto titulo="Novo pedido" aoFechar={aoFechar}>
+        <p>conteúdo</p>
+      </Modal>,
+    );
+    return { aoFechar, dialogo: screen.getByRole("dialog") };
+  };
+
+  it("fecha quando o clique começa e termina fora do conteúdo", () => {
+    const { aoFechar, dialogo } = montar();
+    fireEvent.mouseDown(dialogo);
+    fireEvent.click(dialogo);
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+  });
+
+  it("não fecha com clique no conteúdo nem ao arrastar de dentro para fora", () => {
+    const { aoFechar, dialogo } = montar();
+    fireEvent.mouseDown(screen.getByText("conteúdo"));
+    fireEvent.click(screen.getByText("conteúdo"));
+    fireEvent.mouseDown(screen.getByText("conteúdo"));
+    fireEvent.click(dialogo);
+    expect(aoFechar).not.toHaveBeenCalled();
+  });
+});
+
+describe("Input: dica", () => {
+  it("liga a dica ao campo para o leitor de tela", () => {
+    renderizar(<Input label="Quantidade" dica="Máx. 5" />);
+    expect(screen.getByLabelText("Quantidade")).toHaveAccessibleDescription("Máx. 5");
+  });
+
+  it("sem erro nem dica, o campo não aponta para descrição alguma", () => {
+    renderizar(<Input label="Nome" dica="" />);
+    expect(screen.getByLabelText("Nome")).not.toHaveAttribute("aria-describedby");
+  });
+});
+
 describe("ConfirmDialog", () => {
   it("enquanto carrega, Escape não fecha e Cancelar não responde", async () => {
     const usuario = userEvent.setup();

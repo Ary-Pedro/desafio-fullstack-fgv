@@ -12,7 +12,7 @@ export function Input({ label, erro, dica, id, className = "", ...props }: Props
       <input
         id={campo}
         aria-invalid={!!erro || undefined}
-        aria-describedby={erro ? erroId : undefined}
+        aria-describedby={erro || dica ? erroId : undefined}
         className={`h-10 rounded-lg border bg-cartao px-3 text-sm text-texto tabular-nums focus-visible:outline-2 focus-visible:outline-link disabled:opacity-50 ${erro ? "border-perigo" : "border-borda"} ${className}`}
         {...props}
       />

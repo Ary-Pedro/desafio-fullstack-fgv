@@ -7,6 +7,8 @@ type Props = { aberto: boolean; titulo: string; aoFechar: () => void; children: 
 export function Modal({ aberto, titulo, aoFechar, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const tituloId = useId();
+  // Só fecha se o clique começou e terminou no fundo: arrastar uma seleção para fora não conta.
+  const pressionouFora = useRef(false);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -20,6 +22,8 @@ export function Modal({ aberto, titulo, aoFechar, children }: Props) {
       ref={ref}
       onCancel={(e) => { e.preventDefault(); aoFechar(); }}
       aria-labelledby={tituloId}
+      onMouseDown={(e) => { pressionouFora.current = e.target === e.currentTarget; }}
+      onClick={(e) => { if (pressionouFora.current && e.target === e.currentTarget) aoFechar(); }}
       className="m-auto w-full max-w-lg rounded-lg bg-cartao p-0 text-texto backdrop:bg-black/40"
     >
       <div className="flex items-center justify-between border-b border-borda px-5 py-4">

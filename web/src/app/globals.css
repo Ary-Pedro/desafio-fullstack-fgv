@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Arial com a largura e a altura da fonte do site: o texto não se desloca quando ela chega. */
+@font-face {
+  font-family: "Reserva Sans Flex";
+  src: local("Arial");
+  size-adjust: 99%;
+  ascent-override: 98%;
+  descent-override: 29%;
+  line-gap-override: 0%;
+}
+
 @theme {
   --font-sans: var(--font-fonte), ui-sans-serif, system-ui, sans-serif;
   --color-primaria: #002d4d;
@@ -12,6 +22,12 @@
   --color-borda: #ced4da;
   --color-fundo: #f8f9fa;
   --color-cartao: #ffffff;
+  --color-destaque: #e8f0f8;
+}
+
+/* Espaço da barra de rolagem sempre reservado: a página não pula para o lado quando uma lista chega e passa a rolar. */
+html {
+  scrollbar-gutter: stable;
 }
 
 /* Aviso: o X fica dentro da caixa, à direita (o padrão do sonner é pendurado no canto de fora). */

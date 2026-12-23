@@ -17,7 +17,7 @@ export function TopoPedido({ titulo, atalho, carregando, erro }: Props) {
         {atalho && (
           <Link
             href={atalho.href}
-            className="inline-flex h-10 items-center rounded-lg border border-borda bg-cartao px-4 text-sm font-medium text-texto hover:bg-fundo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+            className="inline-flex h-10 items-center rounded-lg print:hidden border border-borda bg-cartao px-4 text-sm font-medium text-texto hover:bg-fundo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
           >
             {atalho.rotulo}
           </Link>
