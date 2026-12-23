@@ -65,3 +65,9 @@ body { margin: 0; background: #f8f9fa; }
 
 /* Só o tema claro do sistema. */
 .swagger-ui .topbar .dark-mode-toggle { display: none; }
+
+/* Contraste mínimo de 4,5:1 nos textos pequenos que o Swagger desenha em cinza, verde e azul claros. */
+.swagger-ui .info .title small { background: #495057; }
+.swagger-ui .info .title small.version-stamp { background: #0b3f69; }
+.swagger-ui .info .link, .swagger-ui .info a { color: #0c63aa; }
+.swagger-ui .parameter__in { color: #495057; }

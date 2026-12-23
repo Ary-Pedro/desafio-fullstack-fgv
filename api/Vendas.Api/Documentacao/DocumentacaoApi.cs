@@ -29,6 +29,7 @@ public static class DocumentacaoApi
         ("Produtos", "O que se vende, com preço e estoque."),
         ("Pedidos", "Abertura e consulta de pedidos."),
         ("Itens do pedido", "Cada mudança atualiza o estoque e o valor total."),
+        ("Resumo de vendas", "Vendas por dia e produto, geradas a partir dos pedidos."),
         ("Saúde", "Confere se a API está no ar."),
     ];
 
@@ -39,6 +40,7 @@ public static class DocumentacaoApi
         [typeof(CriarPedidoRequest)] = new() { ["cnpj"] = "11.222.333/0001-81" },
         [typeof(AdicionarItemRequest)] = new() { ["codProduto"] = 1, ["quantidade"] = 2 },
         [typeof(AlterarItemRequest)] = new() { ["quantidade"] = 3, ["precoUnitario"] = 849.90 },
+        [typeof(EntradaEstoqueRequest)] = new() { ["quantidade"] = 10 },
     };
 
     public static IServiceCollection AddDocumentacaoApi(this IServiceCollection servicos)
@@ -59,6 +61,12 @@ public static class DocumentacaoApi
             {
                 if (Exemplos.TryGetValue(contexto.JsonTypeInfo.Type, out var exemplo))
                     esquema.Examples = [exemplo.DeepClone()];
+                // O resumo escreve a data como dd/mm/aaaa, e não no formato "date" do OpenAPI.
+                if (contexto.JsonTypeInfo.Type == typeof(VendaDiariaResponse) && esquema.Properties?["data"] is OpenApiSchema data)
+                {
+                    data.Format = null;
+                    data.Examples = ["23/12/2026"];
+                }
                 return Task.CompletedTask;
             });
         });
@@ -67,13 +75,14 @@ public static class DocumentacaoApi
     public static void UsarSwagger(this WebApplication app)
     {
         app.MapOpenApi();
-        // wwwroot só guarda o visual do Swagger, por isso é servido apenas em desenvolvimento.
+        // wwwroot só guarda o visual do Swagger, por isso é servido apenas junto com ele.
         app.UseStaticFiles();
         app.UseSwaggerUI(o =>
         {
             o.SwaggerEndpoint("/openapi/v1.json", "v1");
             o.DocumentTitle = Titulo;
             o.InjectStylesheet("/swagger-ui/tema.css");
+            o.InjectJavascript("/swagger-ui/rotulos.js");
             o.EnableTryItOutByDefault();
             o.DefaultModelsExpandDepth(-1);
             o.DisplayRequestDuration();
