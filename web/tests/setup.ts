@@ -6,12 +6,12 @@ import { toast } from "sonner";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  // O estado dos avisos do sonner é de módulo: sem limpar, um aviso vaza para o teste seguinte.
+  // Sem limpar, o aviso de um teste apareceria no teste seguinte.
   toast.dismiss();
   vi.clearAllMocks();
 });
 
-// jsdom não implementa <dialog>.showModal/close: simula o estado "open" para o Modal funcionar.
+// O jsdom não tem showModal nem close. Esta versão simples abre e fecha o <dialog>, para o Modal funcionar.
 HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
   this.setAttribute("open", "");
 };
@@ -19,10 +19,10 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
   this.removeAttribute("open");
 };
 
-// jsdom não implementa rolagem de elementos (usada pela lista do seletor).
+// O jsdom não tem scrollIntoView, usado pela lista suspensa.
 Element.prototype.scrollIntoView = function scrollIntoView() {};
 
-// jsdom não implementa a API Web Animations usada pela barra de tempo do aviso.
+// O jsdom não tem animate, usado pela barra de tempo do aviso.
 if (!Element.prototype.animate) {
   Element.prototype.animate = function animate() {
     const animacao = {

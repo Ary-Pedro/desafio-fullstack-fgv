@@ -110,7 +110,7 @@ describe("avisos pelo teclado", () => {
 
       fireEvent.focusIn(fechar);
       expect(animacoes.at(-1)?.pause).toHaveBeenCalled();
-      // Foco que só muda de lugar dentro do aviso não retoma a contagem.
+      // Mover o foco dentro do próprio aviso não faz a contagem voltar.
       fireEvent.focusOut(fechar, { relatedTarget: aviso });
       expect(tocou()).toBe(antes);
 

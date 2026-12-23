@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cnpjValido, dicaQuantidade, formatarData, mascaraMoeda, mascaraQuantidade } from "@/lib/masks";
 
 describe("limites das máscaras", () => {
-  // Restos 0, 1 e 2 do cálculo dos dígitos: 0 e 1 viram 0; 2 vira 9.
+  // Cobre os restos 0, 1 e 2 da conta: com 0 ou 1, o dígito é 0; com 2, o dígito é 9.
   it.each(["11222017000100", "11222001000105", "11222003000196", "11222008000119"])("aceita o CNPJ %s", (cnpj) => {
     expect(cnpjValido(cnpj)).toBe(true);
   });

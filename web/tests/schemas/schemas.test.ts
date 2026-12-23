@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { clienteSchema, itemSchema, produtoSchema } from "@/lib/schemas";
 
-// Mensagens de todas as falhas do parse; vazio quando passou.
+// Lista as mensagens de erro da validação. Fica vazia quando os dados são aceitos.
 function mensagens(resultado: { success: boolean; error?: { issues: { message: string }[] } }): string[] {
   return resultado.success ? [] : (resultado.error?.issues.map((i) => i.message) ?? []);
 }

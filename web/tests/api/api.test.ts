@@ -16,6 +16,12 @@ describe("Cadastrar cliente: chamada à API", () => {
     expect(corpoDa(fetchFalso.mock.calls[0])).toEqual({ cnpj: "11.222.333/0001-81", nome: "Ana Ltda", email: "compras@ana.com.br" });
   });
 
+  it("leitura não envia Content-Type, que obrigaria o navegador a uma requisição extra", async () => {
+    const fetchFalso = mockFetch(() => resposta(cliente));
+    await api.obterCliente(1);
+    expect(fetchFalso.mock.calls[0][1]?.headers).toBeUndefined();
+  });
+
   it("CNPJ repetido (409) vira ApiError com a mensagem da API", async () => {
     mockFetch(() => problema(409, "CNPJ já cadastrado."));
     const erro = await api.criarCliente({ cnpj: "11222333000181", nome: "x", email: "x@x.com" }).catch((e) => e);

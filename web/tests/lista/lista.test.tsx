@@ -50,6 +50,22 @@ describe("Abrir pedido: NovoPedidoModal", () => {
     expect(await screen.findByText("Pedido aberto.")).toBeInTheDocument();
   });
 
+  it("não fecha enquanto o pedido está sendo aberto", async () => {
+    const usuario = userEvent.setup();
+    const espera = adiado();
+    const aoFechar = vi.fn();
+    mockFetch(() => espera.promessa);
+    abrir(aoFechar);
+
+    await preencher(usuario, "11222333000181{Enter}");
+    await usuario.click(screen.getByRole("button", { name: "Cancelar" }));
+    await usuario.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(aoFechar).not.toHaveBeenCalled();
+
+    espera.resolver(resposta(pedidoBase({ codPedido: 43 }), 201));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/pedidos/43/editar"));
+  });
+
   it("CNPJ não cadastrado (404) mostra o erro e o link para cadastrar o cliente", async () => {
     const usuario = userEvent.setup();
     mockFetch(() => problema(404, "Cliente não cadastrado."));
@@ -346,6 +362,31 @@ describe("Consultar pedidos: TelaPedidos", () => {
     await usuario.click(screen.getByRole("button", { name: "Próxima" }));
 
     await waitFor(() => expect(chamadas(fetchFalso, "GET", "page=2")).not.toHaveLength(0));
+  });
+
+  it("trocar de página pelo teclado mantém o foco no botão, até na última", async () => {
+    const usuario = userEvent.setup();
+    mockFetch((url) => resposta(paginaDe([resumoPedido], 21, url.includes("page=2") ? 2 : 1, 20)));
+    renderizar(<TelaPedidos />);
+    const proxima = await screen.findByRole("button", { name: "Próxima" });
+
+    proxima.focus();
+    await usuario.keyboard("{Enter}");
+
+    expect(await screen.findByText(/Página 2 de 2/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Próxima" })).toHaveFocus();
+  });
+
+  it("página além do fim oferece voltar à primeira", async () => {
+    const usuario = userEvent.setup();
+    const fetchFalso = mockFetch((url) => resposta(url.includes("page=9") ? paginaDe([], 21, 9, 20) : paginaDe([resumoPedido], 21, 1, 20)));
+    renderizar(<TelaPedidos filtroInicial={{ page: 9 }} />);
+    expect(await screen.findByText("Esta página não existe mais.")).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: "Ir para a primeira página" }));
+
+    expect(await screen.findByRole("link", { name: "Pedido 7" })).toBeInTheDocument();
+    expect(chamadas(fetchFalso, "GET", "page=1")).toHaveLength(1);
   });
 
   it("o botão Novo pedido do topo abre o modal", async () => {

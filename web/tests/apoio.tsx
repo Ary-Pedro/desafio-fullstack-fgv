@@ -20,7 +20,7 @@ export function problema(status: number, detail: string): Response {
 
 export type Rota = (url: string, init: RequestInit) => Response | Promise<Response>;
 
-// Troca o fetch só neste teste. Rota não mapeada devolve 599 com o nome dela, para aparecer no erro.
+// Substitui o fetch durante o teste, para nada sair para a API de verdade.
 export function mockFetch(rota: Rota) {
   const fetchFalso = vi.fn(async (url: string | URL | Request, init?: RequestInit) => rota(String(url), init ?? {}));
   vi.stubGlobal("fetch", fetchFalso);
@@ -63,7 +63,7 @@ export const produtosBase = (): Produto[] => [
   { codProduto: 11, nome: "Teclado", preco: 200, estoque: 0 },
 ];
 
-// Pedido 7 com 2 monitores; o estoque restante do monitor (3) é o que ainda pode entrar.
+// Pedido 7 com 2 monitores. Ainda restam 3 em estoque.
 export function pedidoBase(sobrescrever: Partial<Pedido> = {}): Pedido {
   return {
     codPedido: 7,
@@ -75,7 +75,8 @@ export function pedidoBase(sobrescrever: Partial<Pedido> = {}): Pedido {
   };
 }
 
-// Rota de tela de edição: pedido 7 e produtos; ações de item vão para `acao`.
+// Respostas da tela de edição: pedido 7 e lista de produtos. As mudanças de item são respondidas por `acao`.
+// Chamada não prevista devolve 599 com o endereço, para o erro do teste mostrar qual foi.
 export function rotasEdicao(acao: Rota = () => resposta(pedidoBase())): Rota {
   return (url, init) => {
     const metodo = init.method ?? "GET";

@@ -69,7 +69,7 @@ describe("Consultar pedidos: usePedidos", () => {
     expect(result.current.carregando).toBe(false);
   });
 
-  it("ao trocar de página fica carregando até a resposta nova, sem mostrar a antiga", async () => {
+  it("ao trocar de página mantém a anterior e fica carregando até a resposta nova", async () => {
     const segunda = adiado();
     mockFetch((url) => (url.includes("page=2") ? segunda.promessa : resposta(paginaDe([resumoPedido], 21))));
     const { result, rerender } = renderHook(({ page }: { page: number }) => usePedidos({ page }), {
@@ -79,7 +79,7 @@ describe("Consultar pedidos: usePedidos", () => {
 
     rerender({ page: 2 });
     expect(result.current.carregando).toBe(true);
-    expect(result.current.pagina).toBeUndefined();
+    expect(result.current.pagina?.page).toBe(1);
 
     await act(async () => segunda.resolver(resposta(paginaDe([resumoPedido], 21, 2))));
     await waitFor(() => expect(result.current.pagina?.page).toBe(2));
