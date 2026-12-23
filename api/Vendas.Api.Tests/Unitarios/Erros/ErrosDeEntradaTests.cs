@@ -32,10 +32,10 @@ public class ErrosDeEntradaTests
     [Fact]
     public void SintaxeQuebradaDentroDeUmCampo_PedeJsonValido()
     {
-        // O caminho aponta o campo onde a leitura parou, mas o problema é de sintaxe.
+        // O ASP.NET aponta o campo onde a leitura parou, mas o problema é o JSON mal escrito.
         var erro = new ModelError("Expected depth to be zero at the end of the JSON payload.");
 
-        Assert.Equal("O corpo do pedido não é um JSON válido.", ErrosDeEntrada.Mensagem("$.nome", erro));
+        Assert.Equal("O corpo da requisição não é um JSON válido.", ErrosDeEntrada.Mensagem("$.nome", erro));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class ErrosDeEntradaTests
     {
         var erro = new ModelError(new JsonException());
 
-        Assert.Equal("O corpo do pedido não é um JSON válido.", ErrosDeEntrada.Mensagem("", erro));
+        Assert.Equal("O corpo da requisição não é um JSON válido.", ErrosDeEntrada.Mensagem("", erro));
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class ErrosDeEntradaTests
     {
         var erro = new ModelError(ErrosDeEntrada.MensagemCorpoVazio);
 
-        Assert.Equal("Envie o corpo do pedido em JSON.", ErrosDeEntrada.Mensagem("", erro));
+        Assert.Equal("Envie o corpo da requisição em JSON.", ErrosDeEntrada.Mensagem("", erro));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class ErrosDeEntradaTests
     {
         var erro = new ModelError("The request field is required.");
 
-        Assert.Equal("Envie o corpo do pedido em JSON.", ErrosDeEntrada.Mensagem("request", erro));
+        Assert.Equal("Envie o corpo da requisição em JSON.", ErrosDeEntrada.Mensagem("request", erro));
     }
 
     [Fact]
@@ -92,6 +92,6 @@ public class ErrosDeEntradaTests
 
         var traduzido = ErrosDeEntrada.Traduzir(estado);
 
-        Assert.Equal("Envie o corpo do pedido em JSON.", traduzido["corpo"]!.Errors.Single().ErrorMessage);
+        Assert.Equal("Envie o corpo da requisição em JSON.", traduzido["corpo"]!.Errors.Single().ErrorMessage);
     }
 }

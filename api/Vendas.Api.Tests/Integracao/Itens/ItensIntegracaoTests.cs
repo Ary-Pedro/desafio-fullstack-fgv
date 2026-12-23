@@ -302,7 +302,8 @@ public class ItensIntegracaoTests(BancoItensFixture banco)
     [Fact]
     public async Task InclusoesSimultaneasComPoucasConexoes_RespondemSemErro()
     {
-        // Se cada inclusão precisasse de duas conexões, todas esperariam por uma que nenhuma devolve.
+        // São 5 inclusões ao mesmo tempo para apenas 2 conexões.
+        // Se cada inclusão precisasse de duas, elas ficariam esperando umas pelas outras, e o teste falharia.
         var poucas = new SqlConnectionStringBuilder(banco.ConnectionString) { MaxPoolSize = 2, ConnectTimeout = 5 };
         await using var api = new VendasFactory(poucas.ConnectionString);
         using var http = api.CreateClient();

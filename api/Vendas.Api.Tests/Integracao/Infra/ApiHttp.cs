@@ -11,7 +11,7 @@ public static class ApiHttp
     public static async Task<T> LerAsync<T>(this HttpResponseMessage resposta) =>
         (await resposta.Content.ReadFromJsonAsync<T>(Json))!;
 
-    // Todos os textos do corpo (detail, title e mensagens de "errors"), já sem escape JSON.
+    // Junta todos os textos da resposta (detail, title e mensagens de "errors"), para o teste procurar neles.
     public static async Task<List<string>> TextosAsync(this HttpResponseMessage resposta)
     {
         using var doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());

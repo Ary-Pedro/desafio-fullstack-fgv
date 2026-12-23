@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Logging;
 using Vendas.Api.Models;
 using Xunit;
 
@@ -44,7 +46,7 @@ public class ErrosIntegracaoTests(BancoClientesFixture banco)
         var r = await Http.PostAsync("/api/produtos", conteudo);
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.Equal("O corpo do pedido não é um JSON válido.", await r.PrimeiraMensagemDeErroAsync());
+        Assert.Equal("O corpo da requisição não é um JSON válido.", await r.PrimeiraMensagemDeErroAsync());
     }
 
     [Fact]
@@ -53,7 +55,46 @@ public class ErrosIntegracaoTests(BancoClientesFixture banco)
         var r = await Http.PostAsync("/api/produtos", new StringContent("", Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.Equal("Envie o corpo do pedido em JSON.", await r.PrimeiraMensagemDeErroAsync());
+        Assert.Equal("Envie o corpo da requisição em JSON.", await r.PrimeiraMensagemDeErroAsync());
+    }
+
+    [Theory]
+    [InlineData("{", "O corpo da requisição não é um JSON válido.")]
+    [InlineData("{\"cnpj\": \"1\",}", "O corpo da requisição não é um JSON válido.")]
+    [InlineData("[]", "O corpo da requisição deve ser um objeto JSON.")]
+    public async Task CorpoQueNaoSeLe_RecusaEmPortuguesSemNomeInterno(string corpo, string mensagem)
+    {
+        var r = await Http.PostAsync("/api/clientes", new StringContent(corpo, Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(mensagem, await r.PrimeiraMensagemDeErroAsync());
+        Assert.DoesNotContain("Vendas.Api", await r.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData("/api/pedidos/abc", "id")]
+    [InlineData("/api/pedidos/99999999999", "id")]
+    [InlineData("/api/pedidos?page=abc", "page")]
+    [InlineData("/api/pedidos?page=", "page")]
+    public async Task ParametroInvalido_RecusaEmPortugues(string rota, string campo)
+    {
+        var r = await Http.GetAsync(rota);
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal($"Valor inválido no campo {campo}.", await r.PrimeiraMensagemDeErroAsync());
+        Assert.Contains("Dados inválidos", await r.TextosAsync());
+    }
+
+    [Theory]
+    [InlineData("GET", "/nada", HttpStatusCode.NotFound, "Não encontrado")]
+    [InlineData("PATCH", "/api/clientes", HttpStatusCode.MethodNotAllowed, "Método não permitido")]
+    public async Task RotaOuMetodoInexistente_RespondeProblemDetails(string metodo, string rota, HttpStatusCode status, string titulo)
+    {
+        var r = await Http.SendAsync(new HttpRequestMessage(new HttpMethod(metodo), rota));
+
+        Assert.Equal(status, r.StatusCode);
+        Assert.Equal("application/problem+json", r.Content.Headers.ContentType?.MediaType);
+        Assert.Contains(titulo, await r.TextosAsync());
     }
 
     [Fact]
@@ -82,13 +123,27 @@ public class ErrosIntegracaoTests(BancoClientesFixture banco)
         Assert.DoesNotContain("\"request\"", corpo);
     }
 
-    [Fact]
-    public async Task RespostasTrazemCabecalhosDeSeguranca()
+    [Theory]
+    [InlineData("/health", HttpStatusCode.OK)]
+    [InlineData("/api/pedidos/999999", HttpStatusCode.NotFound)]
+    public async Task RespostasTrazemCabecalhosDeSeguranca(string rota, HttpStatusCode status)
     {
-        var r = await Http.GetAsync("/health");
+        var r = await Http.GetAsync(rota);
 
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(status, r.StatusCode);
         Assert.Equal("nosniff", r.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.Equal("DENY", r.Headers.GetValues("X-Frame-Options").Single());
+    }
+
+    [Fact]
+    public async Task LogRegistraOStatusQueFoiRespondido()
+    {
+        var log = new ColetorDeLog();
+        await using var api = banco.Factory.WithWebHostBuilder(b => b.ConfigureLogging(l => l.AddProvider(log)));
+
+        await api.CreateClient().GetAsync("/api/pedidos/999999");
+
+        Assert.Contains(log.Mensagens, m => m.Contains("StatusCode: 404"));
+        Assert.DoesNotContain(log.Mensagens, m => m.Contains("StatusCode: 200"));
     }
 }

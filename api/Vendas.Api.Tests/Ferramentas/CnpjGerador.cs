@@ -1,14 +1,14 @@
 namespace Vendas.Api.Tests;
 
-// Gera CNPJs válidos para os testes. Os dígitos seguem a regra oficial (valor = ASCII - 48);
-// os CNPJs de referência fixos nos testes unitários fazem de oráculo.
+// Gera CNPJs válidos para os testes.
+// A conta dos dígitos feita pela API é conferida com CNPJs fixos nos testes unitários, e não com este gerador.
 public static class CnpjGerador
 {
     private static readonly int[] Pesos1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
     private static readonly int[] Pesos2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
     private static long _sequencia = 100_000_000_000L;
 
-    // Base de 12 caracteres (dígitos ou letras maiúsculas) completada com os dois DVs.
+    // Recebe os 12 primeiros caracteres e completa com os dois dígitos verificadores.
     public static string Completar(string base12)
     {
         var dv1 = Digito(base12, Pesos1);
@@ -16,7 +16,7 @@ public static class CnpjGerador
         return base12 + dv1 + dv2;
     }
 
-    // CNPJ numérico inédito dentro do processo de teste.
+    // CNPJ só com números, diferente a cada chamada.
     public static string Proximo()
     {
         var n = Interlocked.Increment(ref _sequencia);

@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Vendas.Api.Errors;
 
@@ -53,5 +54,19 @@ public class ErrosHandlerTests
         Assert.Equal(500, status);
         Assert.Equal("Erro interno.", JsonDocument.Parse(corpo).RootElement.GetProperty("detail").GetString());
         Assert.DoesNotContain("senha-do-banco-123", corpo);
+    }
+
+    [Fact]
+    public async Task RequisicaoCanceladaPeloNavegador_NaoViraErroNoLog()
+    {
+        var log = new ColetorDeLog();
+        var contexto = new DefaultHttpContext { RequestAborted = new CancellationToken(canceled: true) };
+
+        var tratado = await new ErrosHandler(new LoggerFactory([log]).CreateLogger<ErrosHandler>())
+            .TryHandleAsync(contexto, new InvalidOperationException("Operação cancelada."), CancellationToken.None);
+
+        Assert.True(tratado);
+        Assert.Equal(499, contexto.Response.StatusCode);
+        Assert.Empty(log.Mensagens);
     }
 }

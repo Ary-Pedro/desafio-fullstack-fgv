@@ -25,6 +25,7 @@ public class ClientesIntegracaoTests(BancoClientesFixture banco)
         Assert.Equal("Ana", cliente.Nome);
         Assert.Equal("ana@exemplo.com", cliente.Email);
         Assert.True(cliente.CodCliente > 0);
+        Assert.Equal($"/api/clientes/{cliente.CodCliente}", r.Headers.Location?.AbsolutePath);
     }
 
     [Fact]

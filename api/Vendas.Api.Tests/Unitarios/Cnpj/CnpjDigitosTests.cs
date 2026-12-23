@@ -4,7 +4,7 @@ namespace Vendas.Api.Tests.Unitarios;
 
 public class CnpjDigitosTests
 {
-    // Dígitos calculados para os restos que decidem o resultado: 0 e 1 viram dígito 0; de 2 em diante vale 11 - resto.
+    // Cobre os restos que mudam a conta: com 0 ou 1, o dígito é 0; a partir de 2, o dígito é 11 menos o resto.
     [Theory]
     [InlineData("11222017000100")]
     [InlineData("11222001000105")]

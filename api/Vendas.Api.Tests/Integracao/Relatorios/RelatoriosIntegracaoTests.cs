@@ -12,7 +12,7 @@ public class RelatoriosIntegracaoTests(BancoRelatoriosFixture banco)
 {
     private HttpClient Http => banco.Http;
 
-    // Cria uma venda e move o pedido para o instante pedido, já que a API grava o horário atual.
+    // Cria uma venda e ajusta a data do pedido no banco, já que a API grava o horário atual.
     private async Task<ProdutoResponse> VendaEmAsync(DateTimeOffset quando, int quantidade, decimal preco, string nome)
     {
         var cnpj = CnpjGerador.Proximo();
@@ -151,6 +151,6 @@ public class RelatoriosIntegracaoTests(BancoRelatoriosFixture banco)
         var r = await Http.PostAsync("/api/relatorios/vendas-diarias?dataFim=2026-12-23", null);
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.Contains("Data inicial é obrigatória.", await r.TextosAsync());
+        Assert.Equal("Informe dataInicio.", await r.PrimeiraMensagemDeErroAsync());
     }
 }

@@ -126,7 +126,7 @@ public class ItemPedidoServiceTests
     [Fact]
     public async Task EstoqueDisputadoNoUltimoMomento_RecusaEDesfazAInsercao()
     {
-        // Simula outra venda que tira o estoque entre a conferência do domínio e o UPDATE.
+        // Simula outra venda que leva o estoque entre a conferência e a baixa.
         var c = Montar(estoqueMonitor: 5,
             criarRepositorio: b => new EstoqueDisputadoRepositorio(new FakeItemPedidoRepository(b), b));
 
@@ -222,7 +222,7 @@ public class ItemPedidoServiceTests
         Assert.Equal(2, c.Banco.Itens.Single().Quantidade);
     }
 
-    // Repositório que simula outra venda levando o estoque antes do UPDATE.
+    // Repositório que simula outra venda levando o estoque antes da baixa.
     private sealed class EstoqueDisputadoRepositorio(IItemPedidoRepository interno, FakeBanco banco) : IItemPedidoRepository
     {
         public Task<Pedido?> CarregarTravadoAsync(System.Data.Common.DbTransaction tx, int codPedido, CancellationToken ct) =>

@@ -8,7 +8,7 @@ using Vendas.Api.Repositories;
 
 namespace Vendas.Api.Tests.Unitarios;
 
-// Banco em memória escrito à mão. Cada transação guarda um retrato do estado para o rollback.
+// Banco falso em memória. Cada transação guarda uma cópia dos dados, para poder desfazer tudo se der erro.
 public sealed class FakeBanco
 {
     public static readonly DateTimeOffset Agora = new(2030, 6, 1, 10, 0, 0, TimeSpan.FromHours(-3));
@@ -87,7 +87,7 @@ public sealed class FakeProdutoRepository(FakeBanco banco) : IProdutoRepository
         return Task.FromResult(new PaginaResponse<ProdutoResponse>(itens, filtrados.Count, page, pageSize));
     }
 
-    // Mesmo teto do UPDATE do repositório real: sem atualizar quando passaria de Limites.EstoqueMaximo.
+    // Segue o mesmo limite do repositório real: não soma se passar de Limites.EstoqueMaximo.
     public Task<ProdutoResponse?> SomarEstoqueAsync(int codProduto, int quantidade, CancellationToken ct)
     {
         if (!banco.Produtos.TryGetValue(codProduto, out var p) || p.Estoque + quantidade > Limites.EstoqueMaximo)

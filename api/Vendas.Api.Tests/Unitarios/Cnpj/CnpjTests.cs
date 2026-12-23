@@ -26,13 +26,13 @@ public class CnpjTests
     }
 
     [Theory]
-    [InlineData("11222333000180")] // DV errado
-    [InlineData("12ABC34501DE36")] // DV alfanumérico errado
-    [InlineData("00000000000000")] // sequência igual: passa na conta dos DVs, mas é recusado
+    [InlineData("11222333000180")] // dígito verificador errado
+    [InlineData("12ABC34501DE36")] // dígito verificador errado, em CNPJ com letras
+    [InlineData("00000000000000")] // passa na conta dos dígitos, mas não é um CNPJ
     [InlineData("1122233300018")] // 13 caracteres
     [InlineData("112223330001811")] // 15 caracteres
     [InlineData("")]
-    [InlineData("11.222.333/0001#81")] // caractere fora de dígito e letra maiúscula
+    [InlineData("11.222.333/0001#81")] // caractere que não é letra nem número
     [InlineData("1122233300018A")] // letra no dígito verificador
     public void CnpjInvalido_Recusa(string entrada)
     {
