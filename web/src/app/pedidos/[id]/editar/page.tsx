@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { TelaEditarPedido } from "@/components/telas/TelaEditarPedido";
 import { inteiroPositivo } from "@/lib/filtros";
 
-export const metadata: Metadata = { title: "Editar pedido · FGV Conhecimento" };
+export const metadata: Metadata = { title: "Editar pedido" };
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const codPedido = inteiroPositivo((await params).id);

@@ -10,7 +10,7 @@ import "./globals.css";
 const fonte = Google_Sans_Flex({ variable: "--font-fonte", subsets: ["latin"], adjustFontFallback: false, fallback: ["Reserva Sans Flex"] });
 
 export const metadata: Metadata = {
-  title: "Sistema de Vendas · FGV Conhecimento",
+  title: { default: "Sistema de Vendas · FGV Conhecimento", template: "%s · FGV Conhecimento" },
   description: "Projeto de candidatura. Não é um sistema oficial da FGV.",
   // Na Vercel, pede aos buscadores que não listem o site, porque ele usa a marca da FGV sem ser oficial.
   robots: process.env.VERCEL ? { index: false, follow: false } : undefined,

@@ -13,6 +13,21 @@ for (const endereco of ["/nada", "/pedidos/0", "/pedidos/-1", "/pedidos/1.5", "/
   });
 }
 
+test("cada tela mostra o próprio nome na aba do navegador", async ({ page, request }) => {
+  const { codPedido } = await criarPedidoNovo(request);
+  const nomes = {
+    "/": "Pedidos",
+    "/clientes/novo": "Clientes",
+    "/produtos/novo": "Produtos",
+    [`/pedidos/${codPedido}`]: "Pedido",
+    [`/pedidos/${codPedido}/editar`]: "Editar pedido",
+  };
+  for (const [endereco, nome] of Object.entries(nomes)) {
+    await page.goto(endereco);
+    await expect(page).toHaveTitle(`${nome} · FGV Conhecimento`);
+  }
+});
+
 test("página que não existe mais leva à primeira, com o mesmo filtro", async ({ page, request }) => {
   const cliente = await criarClienteApi(request);
   for (let i = 0; i < 5; i++) await criarPedidoApi(request, cliente.cnpj);
