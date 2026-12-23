@@ -72,3 +72,15 @@ jobs:
             web/test-results
           if-no-files-found: ignore
           retention-days: 7
+
+  docker:
+    name: Imagens Docker
+    # Linux porque as imagens da API e do front são Linux, e a máquina Windows do outro job não as constrói.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Construir as imagens
+        run: docker compose build
