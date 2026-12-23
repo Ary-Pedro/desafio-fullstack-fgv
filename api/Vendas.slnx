@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Vendas.Api/Vendas.Api.csproj" />
+  <Folder Name="/Documentos/">
+    <File Path="README.md" />
+    <File Path="ARQUITETURA.md" />
+    <File Path="TODO.md" />
+  </Folder>
+</Solution>

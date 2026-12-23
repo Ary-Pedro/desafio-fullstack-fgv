@@ -1,0 +1,6 @@
+@Vendas.Api_HostAddress = http://localhost:5080
+
+GET {{Vendas.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
