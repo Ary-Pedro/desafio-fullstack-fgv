@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Só o Dockerfile define BUILD_DOCKER. Neste modo, o Next separa em uma pasta apenas os arquivos que o site usa para rodar.
+  output: process.env.BUILD_DOCKER ? "standalone" : undefined,
   headers: async () => [
     {
       source: "/:path*",

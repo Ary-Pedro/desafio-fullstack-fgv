@@ -1,0 +1,40 @@
+# Sobe o banco, a API e o front na própria máquina, para desenvolvimento: docker compose up --build
+services:
+  banco:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      # O valor depois de ":-" é usado quando a variável SENHA_BANCO não existe. Ele só serve para a máquina local.
+      MSSQL_SA_PASSWORD: ${SENHA_BANCO:-Vendas-Local-2026}
+    volumes:
+      # Guarda os dados fora do contêiner, para eles não se perderem quando ele é recriado.
+      - dados:/var/opt/mssql
+    healthcheck:
+      # O SQL Server demora a aceitar conexões. A API só sobe depois que esta consulta responde.
+      # Em computador lento, a primeira vez pode levar minutos: durante o start_period, as falhas não contam.
+      test: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1"
+      interval: 5s
+      timeout: 30s
+      start_period: 15m
+
+  api:
+    build: api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Vendas: Server=banco;Database=Vendas;User Id=sa;Password=${SENHA_BANCO:-Vendas-Local-2026};TrustServerCertificate=true
+    ports:
+      # O 127.0.0.1 impede o acesso por outros computadores da rede, porque a API não tem login.
+      - 127.0.0.1:5080:8080
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  web:
+    build: web
+    ports:
+      - 127.0.0.1:3000:3000
+    depends_on:
+      - api
+
+volumes:
+  dados:
