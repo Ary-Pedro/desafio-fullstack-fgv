@@ -119,6 +119,30 @@ test.describe("Regressões: quantidade e preço", () => {
   });
 });
 
+test.describe("Regressões: API lenta", () => {
+  test("alterar um item enquanto outro é salvo grava os dois", async ({ page, request }) => {
+    const pedido = await criarPedidoNovo(request);
+    for (const nome of ["Lento A", "Lento B"]) {
+      const produto = await criarProdutoApi(request, nome, 10, 9);
+      await incluirItemApi(request, pedido.codPedido, produto.codProduto, 1);
+    }
+    await page.route("**/itens/*", async (rota) => {
+      await new Promise((r) => setTimeout(r, 800));
+      await rota.continue();
+    });
+    await page.goto(`/pedidos/${pedido.codPedido}/editar`);
+    await campoQuantidade(linhaDoItem(page, "Lento A"), "Lento A").fill("3");
+    await campoQuantidade(linhaDoItem(page, "Lento B"), "Lento B").fill("4");
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByText("Lento B atualizado.")).toBeVisible();
+    await expect(totalDoPedido(page)).toHaveText(reais(70));
+    await page.reload();
+    await expect(campoQuantidade(linhaDoItem(page, "Lento B"), "Lento B")).toHaveValue("4");
+    await expect(campoQuantidade(linhaDoItem(page, "Lento A"), "Lento A")).toHaveValue("3");
+  });
+});
+
 test.describe("Regressões: foco no teclado", () => {
   test("depois de cadastrar, o foco continua no botão", async ({ page }) => {
     await page.goto("/produtos/novo");

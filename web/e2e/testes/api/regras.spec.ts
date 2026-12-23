@@ -10,7 +10,7 @@ import {
   sqlE2E,
 } from "../../support";
 
-// Regras pela API (sem tela): o que o teste de unidade não alcança e os limites do contrato.
+// Testa as regras direto na API, sem tela: limites dos campos e casos que o teste unitário não alcança.
 
 test.describe("Regras pela API", () => {
   test("última unidade disputada: um 201 e um 409, estoque 0", async ({ request }) => {

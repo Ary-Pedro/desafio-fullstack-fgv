@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TelaEditarPedido } from "@/components/telas/TelaEditarPedido";
-import { adiado, chamadas, corpoDa, mockFetch, pedidoBase, problema, renderizar, resposta, rotasEdicao } from "../apoio";
+import type { Item } from "@/lib/types";
+import { adiado, chamadas, corpoDa, mockFetch, pagina, pedidoBase, problema, renderizar, resposta, rotasEdicao } from "../apoio";
 
 const itens = () => within(screen.getByRole("region", { name: "Itens" }));
 const linhaDoItem = () => itens().getByRole("textbox", { name: "Quantidade de Monitor" }).closest("form") as HTMLElement;
@@ -106,7 +107,8 @@ describe("Alterar item", () => {
     await usuario.type(quantidade(), "4{Enter}");
 
     expect(await screen.findByText("Estoque insuficiente.")).toBeInTheDocument();
-    expect(quantidade()).toHaveValue("2");
+    await waitFor(() => expect(quantidade()).toHaveValue("2"));
+    expect(screen.getByText("Não foi salvo.")).toBeInTheDocument();
   });
 
   it("clique duplo em Salvar envia uma vez", async () => {
@@ -124,5 +126,178 @@ describe("Alterar item", () => {
 
     expect(await screen.findByText("Monitor atualizado.")).toBeInTheDocument();
     expect(chamadas(fetchFalso, "PUT")).toHaveLength(1);
+  });
+
+  const monitor = (quantidade: number, precoUnitario = 1250): Item => ({
+    codProduto: 10, nomeProduto: "Monitor", quantidade, precoUnitario, subtotal: quantidade * precoUnitario, estoque: 5 - quantidade,
+  });
+
+  it("preço digitado enquanto a quantidade é salva não se perde e é enviado em seguida", async () => {
+    const usuario = userEvent.setup();
+    const primeiro = adiado();
+    const fetchFalso = mockFetch(
+      rotasEdicao((_url, init) => {
+        const { precoUnitario } = JSON.parse(String(init.body));
+        return precoUnitario === 1250 ? primeiro.promessa : resposta(pedidoBase({ itens: [monitor(4, 1300)], valorTotal: 5200 }));
+      }),
+    );
+    renderizar(<TelaEditarPedido codPedido={7} />);
+    await screen.findByRole("region", { name: "Itens" });
+
+    await usuario.clear(quantidade());
+    await usuario.type(quantidade(), "4");
+    await usuario.tab();
+    await usuario.clear(precoField());
+    await usuario.type(precoField(), "130000");
+    await act(async () => primeiro.resolver(resposta(pedidoBase({ itens: [monitor(4)], valorTotal: 5000 }))));
+    expect(await screen.findByText("Monitor atualizado.")).toBeInTheDocument();
+    expect(precoField()).toHaveValue("1.300,00");
+
+    await usuario.tab();
+    await waitFor(() => expect(chamadas(fetchFalso, "PUT").map(corpoDa)).toEqual([
+      { quantidade: 4, precoUnitario: 1250 },
+      { quantidade: 4, precoUnitario: 1300 },
+    ]));
+    await waitFor(() => expect(screen.getByText("Total do pedido").nextElementSibling).toHaveTextContent(/R\$\s5\.200,00/));
+    expect(precoField()).toHaveValue("1.300,00");
+  });
+
+  it("item alterado enquanto outro é salvo entra na fila e também é gravado", async () => {
+    const usuario = userEvent.setup();
+    const primeiro = adiado();
+    const mouse = (qtd: number): Item => ({ codProduto: 12, nomeProduto: "Mouse", quantidade: qtd, precoUnitario: 50, subtotal: qtd * 50, estoque: 9 });
+    const fetchFalso = mockFetch((url, init) => {
+      if (url.includes("/api/produtos?")) return resposta(pagina([]));
+      if (init.method !== "PUT") return resposta(pedidoBase({ itens: [monitor(2), mouse(1)] }));
+      return url.endsWith("/10") ? primeiro.promessa : resposta(pedidoBase({ itens: [monitor(4), mouse(3)] }));
+    });
+    renderizar(<TelaEditarPedido codPedido={7} />);
+    await screen.findByRole("region", { name: "Itens" });
+    const campoMouse = itens().getByRole("textbox", { name: "Quantidade de Mouse" });
+
+    await usuario.clear(quantidade());
+    await usuario.type(quantidade(), "4{Enter}");
+    await usuario.clear(campoMouse);
+    await usuario.type(campoMouse, "3{Enter}");
+    expect(chamadas(fetchFalso, "PUT")).toHaveLength(1);
+    await act(async () => primeiro.resolver(resposta(pedidoBase({ itens: [monitor(4), mouse(1)] }))));
+
+    expect(await screen.findByText("Mouse atualizado.")).toBeInTheDocument();
+    expect(chamadas(fetchFalso, "PUT").map(corpoDa).map((c) => c.quantidade)).toEqual([4, 3]);
+    expect(campoMouse).toHaveValue("3");
+    expect(quantidade()).toHaveValue("4");
+  });
+
+  it("depois de uma recusa a tela mostra o estoque atual", async () => {
+    const usuario = userEvent.setup();
+    let recusado = false;
+    mockFetch((url, init) => {
+      if (url.includes("/api/produtos?")) return resposta(pagina([]));
+      if (init.method === "PUT") {
+        recusado = true;
+        return problema(409, "Estoque insuficiente.");
+      }
+      return resposta(pedidoBase({ itens: [{ ...monitor(2), estoque: recusado ? 0 : 3 }] }));
+    });
+    renderizar(<TelaEditarPedido codPedido={7} />);
+    await screen.findByRole("region", { name: "Itens" });
+
+    await usuario.clear(quantidade());
+    await usuario.type(quantidade(), "4{Enter}");
+
+    await waitFor(() => expect(quantidade()).toHaveValue("2"));
+    await usuario.clear(quantidade());
+    expect(screen.getByText("1 a 2")).toBeInTheDocument();
+  });
+
+  it("corrigir o preço apaga a mensagem de erro", async () => {
+    const usuario = userEvent.setup();
+    mockFetch(rotasEdicao());
+    renderizar(<TelaEditarPedido codPedido={7} />);
+    await screen.findByRole("region", { name: "Itens" });
+
+    await usuario.clear(precoField());
+    await usuario.type(precoField(), "0{Enter}");
+    expect(await screen.findByText("Preço deve ser no mínimo R$ 0,01.")).toBeInTheDocument();
+    await usuario.type(precoField(), "125000");
+
+    expect(screen.queryByText("Preço deve ser no mínimo R$ 0,01.")).not.toBeInTheDocument();
+  });
+
+  it("quantidade apagada durante o envio volta ao valor enviado, e não ao antigo", async () => {
+    const usuario = userEvent.setup();
+    const primeiro = adiado();
+    const fetchFalso = mockFetch(rotasEdicao(() => primeiro.promessa));
+    renderizar(<TelaEditarPedido codPedido={7} />);
+    await screen.findByRole("region", { name: "Itens" });
+
+    await usuario.clear(quantidade());
+    await usuario.type(quantidade(), "4{Enter}");
+    await usuario.clear(quantidade());
+    await usuario.tab();
+    expect(quantidade()).toHaveValue("4");
+
+    await act(async () => primeiro.resolver(resposta(pedidoBase({ itens: [monitor(4)] }))));
+    expect(await screen.findByText("Monitor atualizado.")).toBeInTheDocument();
+    expect(chamadas(fetchFalso, "PUT")).toHaveLength(1);
+  });
+
+  it("a resposta de um envio não desfaz o envio seguinte da mesma linha", async () => {
+    const usuario = userEvent.setup();
+    const [primeiro, segundo] = [adiado(), adiado()];
+    mockFetch(rotasEdicao((_url, init) => (JSON.parse(String(init.body)).quantidade === 4 ? primeiro.promessa : segundo.promessa)));
+    renderizar(<TelaEditarPedido codPedido={7} />);
+    await screen.findByRole("region", { name: "Itens" });
+
+    await usuario.clear(quantidade());
+    await usuario.type(quantidade(), "4{Enter}");
+    await usuario.clear(quantidade());
+    await usuario.type(quantidade(), "3{Enter}");
+    await act(async () => primeiro.resolver(resposta(pedidoBase({ itens: [monitor(4)] }))));
+    expect(await screen.findByText("Monitor atualizado.")).toBeInTheDocument();
+    expect(quantidade()).toHaveValue("3");
+
+    await act(async () => segundo.resolver(resposta(pedidoBase({ itens: [monitor(3)] }))));
+    expect(quantidade()).toHaveValue("3");
+  });
+
+  it("um envio aceito depois de uma recusa apaga a marca de não salvo", async () => {
+    const usuario = userEvent.setup();
+    const primeiro = adiado();
+    mockFetch(
+      rotasEdicao((_url, init) => {
+        if (init.method !== "PUT") return resposta(pedidoBase());
+        return JSON.parse(String(init.body)).quantidade === 4 ? primeiro.promessa : resposta(pedidoBase({ itens: [monitor(3)] }));
+      }),
+    );
+    renderizar(<TelaEditarPedido codPedido={7} />);
+    await screen.findByRole("region", { name: "Itens" });
+
+    await usuario.clear(quantidade());
+    await usuario.type(quantidade(), "4{Enter}");
+    await usuario.clear(quantidade());
+    await usuario.type(quantidade(), "3{Enter}");
+    await act(async () => primeiro.resolver(problema(409, "Estoque insuficiente.")));
+
+    expect(await screen.findByText("Monitor atualizado.")).toBeInTheDocument();
+    expect(quantidade()).toHaveValue("3");
+    expect(screen.queryByText("Não foi salvo.")).not.toBeInTheDocument();
+  });
+
+  it("Adicionar clicado enquanto um item é salvo entra na fila", async () => {
+    const usuario = userEvent.setup();
+    const primeiro = adiado();
+    const fetchFalso = mockFetch(rotasEdicao((_url, init) => (init.method === "PUT" ? primeiro.promessa : resposta(pedidoBase({ itens: [monitor(4)] })))));
+    renderizar(<TelaEditarPedido codPedido={7} />);
+    const [adicionar] = await screen.findAllByRole("button", { name: "Adicionar" });
+
+    await usuario.clear(quantidade());
+    await usuario.type(quantidade(), "4{Enter}");
+    await usuario.click(adicionar);
+    expect(chamadas(fetchFalso, "PUT")).toHaveLength(1);
+    expect(chamadas(fetchFalso, "POST")).toHaveLength(0);
+    await act(async () => primeiro.resolver(resposta(pedidoBase({ itens: [monitor(4)] }))));
+
+    await waitFor(() => expect(chamadas(fetchFalso, "POST")).toHaveLength(1));
   });
 });

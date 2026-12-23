@@ -21,7 +21,7 @@ export function cnpjNovo(): string {
 export const mascararCnpj = (c: string) =>
   `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}`;
 
-// Mesmo formato da tela (Intl pt-BR, com espaço não separável entre R$ e o número).
+// Escreve o valor igual à tela, que usa um espaço especial entre R$ e o número.
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 export const reais = (valor: number) => moeda.format(valor);
 

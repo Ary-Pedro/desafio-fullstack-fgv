@@ -33,7 +33,7 @@ test.describe("Busca e páginas", () => {
     await campoQuantidade(linha, ultimo).fill("2");
     await linha.getByRole("button", { name: "Adicionar" }).click();
     await expect(page.getByText(`${ultimo} incluído no pedido.`)).toBeVisible();
-    // A página em que se estava continua aberta depois da inclusão.
+    // Depois de incluir o produto, a lista continua na mesma página.
     await expect(linha.getByText("3 em estoque")).toBeVisible();
     await expect(produtos.getByText("Página 2 de 2 · 12 produtos")).toBeVisible();
   });

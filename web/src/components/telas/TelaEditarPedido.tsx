@@ -13,18 +13,22 @@ import { api, mensagemDeErro } from "@/lib/api";
 import { formatarMoeda } from "@/lib/masks";
 import type { Item, Pedido, Produto } from "@/lib/types";
 
+// Cada mudança é salva na hora. A API devolve o pedido com total e estoque atualizados, e a tela só mostra.
 export function TelaEditarPedido({ codPedido }: { codPedido: number }) {
   const { pedido, setPedido, carregando, erro } = usePedido(codPedido);
   const produtos = useProdutos();
   const { avisarSucesso, avisarErro } = useToast();
-  const trava = useRef(false);
-  const [ocupado, setOcupado] = useState(false);
+  const fila = useRef<Promise<unknown>>(Promise.resolve());
+  const [pendentes, setPendentes] = useState(0);
+  const ocupado = pendentes > 0;
+  const [adicionando, setAdicionando] = useState(false);
   const [aRemover, setARemover] = useState<Item | null>(null);
   const [grudado, setGrudado] = useState(false);
   const sentinela = useRef<HTMLDivElement>(null);
   const temPedido = Boolean(pedido);
 
-  // Sentinela absoluta logo após a barra: fora do viewport = barra grudada na base.
+  // Observa um ponto invisível no fim da página.
+  // Enquanto ele não aparece, a barra do total está presa embaixo e ganha destaque.
   useEffect(() => {
     const el = sentinela.current;
     if (!el || !("IntersectionObserver" in window)) return;
@@ -33,33 +37,46 @@ export function TelaEditarPedido({ codPedido }: { codPedido: number }) {
     return () => observer.disconnect();
   }, [temPedido]);
 
-  // A trava por ref barra clique duplo antes do re-render; o estado só desabilita os controles.
-  async function operar(acao: () => Promise<Pedido>, mensagem: string): Promise<boolean> {
-    if (trava.current) return false;
-    trava.current = true;
-    setOcupado(true);
+  // Salva uma mudança por vez, na ordem em que foram feitas.
+  // Assim nenhuma se perde, e a tela termina com a resposta mais recente.
+  function operar(acao: () => Promise<Pedido>, mensagem: string): Promise<boolean> {
+    setPendentes((n) => n + 1);
+    const vez = fila.current.then(() => executar(acao, mensagem));
+    fila.current = vez;
+    return vez;
+  }
+
+  async function executar(acao: () => Promise<Pedido>, mensagem: string): Promise<boolean> {
     try {
       setPedido(await acao());
       avisarSucesso(mensagem);
-      produtos.recarregar();
       return true;
     } catch (falha) {
       avisarErro(mensagemDeErro(falha));
+      // Busca o pedido de novo, porque o estoque na tela pode estar desatualizado.
+      // Se isso também falhar, mantém o que já aparece.
+      await api.obterPedido(codPedido).then(setPedido, () => {});
       return false;
     } finally {
-      trava.current = false;
-      setOcupado(false);
+      // Dando certo ou não, o estoque dos produtos pode ter mudado.
+      produtos.recarregar();
+      setPendentes((n) => n - 1);
     }
   }
 
-  const adicionar = (produto: Produto, quantidade: number) =>
-    operar(() => api.adicionarItem(codPedido, produto.codProduto, quantidade), `${produto.nome} incluído no pedido.`);
+  async function adicionar(produto: Produto, quantidade: number) {
+    if (adicionando) return false; // ignora o clique duplo
+    setAdicionando(true);
+    const incluiu = await operar(() => api.adicionarItem(codPedido, produto.codProduto, quantidade), `${produto.nome} incluído no pedido.`);
+    setAdicionando(false);
+    return incluiu;
+  }
 
   async function remover() {
     if (!aRemover) return;
     await operar(() => api.removerItem(codPedido, aRemover.codProduto), "Item removido.");
     setARemover(null);
-    // Sem isso o foco cai no body: a linha some e o diálogo devolve o foco ao botão removido.
+    // Com a linha removida, o foco do teclado se perderia. Aqui ele vai para o título da lista de itens.
     setTimeout(() => document.getElementById("titulo-itens")?.focus(), 0);
   }
 
@@ -103,11 +120,11 @@ export function TelaEditarPedido({ codPedido }: { codPedido: number }) {
           <section aria-labelledby="titulo-produtos" className="rounded-lg border border-borda bg-cartao">
             <h2 id="titulo-produtos" className="border-b border-borda px-5 py-4 text-lg font-semibold">Produtos</h2>
             <PainelProdutos catalogo={produtos}>
-              <ProdutosDisponiveis produtos={produtos.produtos} ocupado={ocupado} aoAdicionar={adicionar} />
+              <ProdutosDisponiveis produtos={produtos.produtos} ocupado={adicionando} aoAdicionar={adicionar} />
             </PainelProdutos>
           </section>
 
-          {/* aria-live: o leitor de tela anuncia o novo total a cada mudança. */}
+          {/* aria-live faz o leitor de tela anunciar o novo total a cada mudança. */}
           <div
             aria-live="polite"
             aria-atomic="true"

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Arial com a largura e a altura da fonte do site: o texto não se desloca quando ela chega. */
+/* Fonte usada enquanto a do site carrega. Tem medidas parecidas, para o texto não mudar de lugar na troca. */
 @font-face {
   font-family: "Reserva Sans Flex";
   src: local("Arial");
@@ -23,14 +23,21 @@
   --color-fundo: #f8f9fa;
   --color-cartao: #ffffff;
   --color-destaque: #e8f0f8;
+  /* Tons suaves dos botões de cada item do pedido: Salvar (azul) e Remover (vermelho). */
+  --color-suave: #3576ae;
+  --color-suave-borda: #c5ddf0;
+  --color-suave-fundo: #f3f8fc;
+  --color-perigo-suave: #c24a4a;
+  --color-perigo-suave-borda: #f6d5d5;
+  --color-perigo-suave-fundo: #fdf5f5;
 }
 
-/* Espaço da barra de rolagem sempre reservado: a página não pula para o lado quando uma lista chega e passa a rolar. */
+/* Reserva sempre o espaço da barra de rolagem, para a página não se mover para o lado quando ela aparece. */
 html {
   scrollbar-gutter: stable;
 }
 
-/* Aviso: o X fica dentro da caixa, à direita (o padrão do sonner é pendurado no canto de fora). */
+/* Coloca o X de fechar dentro do aviso, à direita. O padrão do sonner é no canto de fora. */
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
   padding-right: 3rem;
 }

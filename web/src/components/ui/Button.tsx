@@ -1,11 +1,13 @@
 import type { ComponentProps } from "react";
 
-type Variante = "primary" | "secondary" | "danger";
+type Variante = "primary" | "secondary" | "danger" | "soft" | "danger-soft";
 
 const estilos: Record<Variante, string> = {
   primary: "bg-primaria text-white hover:bg-primaria-hover",
   secondary: "border border-borda bg-cartao text-texto hover:bg-fundo",
   danger: "bg-perigo text-white hover:opacity-90",
+  soft: "border border-suave-borda bg-cartao text-suave hover:border-suave/60 hover:bg-suave-fundo",
+  "danger-soft": "border border-perigo-suave-borda bg-cartao text-perigo-suave hover:border-perigo-suave/60 hover:bg-perigo-suave-fundo",
 };
 
 type Props = ComponentProps<"button"> & { variante?: Variante; carregando?: boolean };
@@ -14,7 +16,7 @@ export function Button({ variante = "primary", carregando = false, className = "
   return (
     <button
       {...props}
-      // Carregando não usa `disabled`: o botão perderia o foco do teclado. O clique é só ignorado.
+      // Durante o carregamento, o clique é ignorado. Não usa disabled porque o botão perderia o foco do teclado.
       onClick={(e) => (carregando ? e.preventDefault() : onClick?.(e))}
       aria-busy={carregando || undefined}
       aria-disabled={carregando || props["aria-disabled"]}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FocusEvent } from "react";
+import { useState, type FocusEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { dicaQuantidade, formatarMoeda, formatarQuantidade, mascaraMoeda, mascaraQuantidade, paraQuantidade } from "@/lib/masks";
@@ -14,31 +14,37 @@ type Props = {
   aoRemover: () => void;
 };
 
-// Sem remontar a linha ao salvar (o foco fica no botão); o estado local volta aos valores do item quando eles mudam.
+const NAO_SALVO = "Não foi salvo.";
+
+// Ao salvar, a linha continua a mesma na tela. Assim, quem usa o teclado não perde o lugar.
 export function LinhaItem({ item, ocupado, aoSalvar, aoRemover }: Props) {
-  // O que já está no item mais o que resta no estoque.
+  // Máximo que se pode pedir: o que já está neste item mais o que resta no estoque.
   const maximo = item.quantidade + item.estoque;
   const salvo = formatarQuantidade(item.quantidade);
   const precoInicial = mascaraMoeda(String(Math.round(item.precoUnitario * 100)));
   const [quantidade, setQuantidade] = useState(salvo);
   const [preco, setPreco] = useState(precoInicial);
-  const [visto, setVisto] = useState({ quantidade: item.quantidade, precoUnitario: item.precoUnitario });
-  if (visto.quantidade !== item.quantidade || visto.precoUnitario !== item.precoUnitario) {
-    setVisto({ quantidade: item.quantidade, precoUnitario: item.precoUnitario });
-    setQuantidade(salvo);
-    setPreco(precoInicial);
+  // Valores já salvos ou enviados para a API. Se o campo está diferente, há mudança que ainda não foi enviada.
+  const [enviado, setEnviado] = useState({ quantidade: salvo, preco: precoInicial });
+  const [envios, setEnvios] = useState(0);
+  const [visto, setVisto] = useState<Item | null>(item);
+  // Quando chega a última resposta da API, mostra os valores que ela devolveu.
+  // Se a pessoa voltou a editar um campo nesse meio-tempo, ele não é trocado.
+  if (visto !== item && envios === 0) {
+    setVisto(item);
+    setEnviado({ quantidade: salvo, preco: precoInicial });
+    if (quantidade === enviado.quantidade) setQuantidade(salvo);
+    if (preco === enviado.preco) setPreco(precoInicial);
   }
   const [erro, setErro] = useState<{ campo: string; mensagem: string } | null>(null);
-  const alterado = quantidade !== salvo || preco !== precoInicial;
-  const enviando = useRef(false);
+  const alterado = quantidade !== enviado.quantidade || preco !== enviado.preco;
 
-  // Chamado no Enter, no blur e no "Salvar": a trava por ref evita envio duplo.
+  // Chamado no Enter, ao sair do campo e no botão Salvar. Só envia se algo mudou desde o último envio.
   async function salvar() {
-    if (ocupado || enviando.current) return;
-    // Vazio ou 0 volta ao valor salvo; acima do disponível trava no máximo.
-    const qtd = mascaraQuantidade(quantidade, maximo) || salvo;
+    // Campo vazio ou com 0 volta ao último valor enviado. Acima do estoque, fica no máximo disponível.
+    const qtd = mascaraQuantidade(quantidade, maximo) || enviado.quantidade;
     setQuantidade(qtd);
-    if (qtd === salvo && preco === precoInicial) return;
+    if (qtd === enviado.quantidade && preco === enviado.preco) return;
     const dados = itemSchema.safeParse({ codProduto: item.codProduto, quantidade: String(paraQuantidade(qtd)), precoUnitario: preco });
     if (!dados.success) {
       const falha = dados.error.issues[0];
@@ -46,19 +52,17 @@ export function LinhaItem({ item, ocupado, aoSalvar, aoRemover }: Props) {
       return;
     }
     setErro(null);
-    enviando.current = true;
-    try {
-      // Falha (ex.: 409 sem estoque) devolve o campo ao valor salvo.
-      if (!(await aoSalvar(dados.data.quantidade, dados.data.precoUnitario))) {
-        setQuantidade(salvo);
-        setPreco(precoInicial);
-      }
-    } finally {
-      enviando.current = false;
-    }
+    setEnviado({ quantidade: qtd, preco });
+    setEnvios((n) => n + 1);
+    // O aviso com o motivo do erro some quando chega outro aviso. Por isso, o campo também mostra que não foi salvo.
+    const gravou = await aoSalvar(dados.data.quantidade, dados.data.precoUnitario);
+    if (!gravou) setErro({ campo: qtd === salvo ? "precoUnitario" : "quantidade", mensagem: NAO_SALVO });
+    else setErro((atual) => (atual?.mensagem === NAO_SALVO ? null : atual));
+    setEnvios((n) => n - 1);
+    setVisto(null);
   }
 
-  // Foco indo para "Remover" não salva (o campo é zerado ao clicar nele).
+  // Ao ir do campo para o botão Remover, não salva: a pessoa quer tirar o item, e não alterá-lo.
   const aoSair = (evento: FocusEvent<HTMLInputElement>) => {
     if (evento.relatedTarget instanceof HTMLElement && evento.relatedTarget.hasAttribute("data-remover")) return;
     void salvar();
@@ -82,10 +86,12 @@ export function LinhaItem({ item, ocupado, aoSalvar, aoRemover }: Props) {
           aria-label={`Quantidade de ${item.nomeProduto}`}
           inputMode="numeric"
           value={quantidade}
-          aria-disabled={ocupado || undefined}
           erro={erro?.campo === "quantidade" ? erro.mensagem : undefined}
           dica={dicaQuantidade(quantidade, maximo)}
-          onChange={(e) => setQuantidade(mascaraQuantidade(e.target.value, maximo))}
+          onChange={(e) => {
+            setErro(null);
+            setQuantidade(mascaraQuantidade(e.target.value, maximo));
+          }}
           onBlur={aoSair}
           className="w-28 text-right"
         />
@@ -94,28 +100,30 @@ export function LinhaItem({ item, ocupado, aoSalvar, aoRemover }: Props) {
           aria-label={`Preço unitário de ${item.nomeProduto}`}
           inputMode="decimal"
           value={preco}
-          aria-disabled={ocupado || undefined}
           erro={erro?.campo === "precoUnitario" ? erro.mensagem : undefined}
-          onChange={(e) => setPreco(mascaraMoeda(e.target.value))}
+          onChange={(e) => {
+            setErro(null);
+            setPreco(mascaraMoeda(e.target.value));
+          }}
           onBlur={aoSair}
           className="w-36 text-right"
         />
         <Button
           type="submit"
-          variante="secondary"
-          aria-disabled={!alterado || ocupado || undefined}
-          className="mt-6 !border-[#C5DDF0] !text-[#3576AE] hover:!border-[#3576AE]/60 hover:!bg-[#F3F8FC]"
+          variante="soft"
+          aria-disabled={!alterado || undefined}
+          className="mt-6"
         >
           Salvar
         </Button>
         <Button
           type="button"
-          variante="secondary"
+          variante="danger-soft"
           aria-disabled={ocupado || undefined}
           aria-label={`Remover ${item.nomeProduto}`}
           data-remover=""
-          className="mt-6 !border-[#F6D5D5] !text-[#C24A4A] hover:!border-[#C24A4A]/60 hover:!bg-[#FDF5F5] aria-disabled:opacity-50"
-          // Mantém o foco no campo: o mousedown não dispara blur, então nada é salvo antes de remover.
+          className="mt-6 aria-disabled:opacity-50"
+          // Clicar em Remover não tira o foco do campo. Sem isso, o que foi digitado poderia ser salvo antes de remover.
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             if (ocupado) return;

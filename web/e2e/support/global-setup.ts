@@ -3,7 +3,8 @@ import { BANCO_E2E as BANCO, sqlcmd } from "./banco";
 
 const SCHEMA = path.resolve(__dirname, "..", "..", "..", "api", "db", "schema.sql");
 
-// Os servidores já estão no ar quando isto roda; a API só abre conexão na primeira requisição de dados.
+// Recria o banco dos testes antes de começar.
+// A API já está no ar neste momento, mas só se conecta ao banco na primeira consulta.
 export default async function globalSetup() {
   sqlcmd([
     "-Q",
