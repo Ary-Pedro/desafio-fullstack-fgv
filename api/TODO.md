@@ -1,19 +1,25 @@
 # TODO da API
 
-## 50%: pronto segundo o PDF
+O que já foi entregue e o que falta.
 
-- [x] Projetos limpos e documentação: solução, projeto da API e os três `.md`.
-- [x] Base da API: banco criado ao iniciar, erros em ProblemDetails, modelos, rotas no Swagger e detalhe do pedido.
-- [x] Clientes e produtos: cadastro e listagem, com CNPJ único.
-- [x] Pedidos: abrir pedido pelo CNPJ e listar com filtros por data e cliente, com paginação.
-- [x] Itens e estoque: incluir, alterar e remover itens, com estoque e valor total.
-- [ ] Portão: validação da API pelo Swagger, com o caso do João.
-- [ ] Entrega da v1: auditorias, README completo e tag `v1.0.0`.
+## Versão 1 (o que o PDF pede)
 
-## 100%: pronto segundo o planejamento
+- [x] Base do projeto e do banco
+- [x] Clientes e produtos, com CNPJ único
+- [x] Pedidos, com filtros e paginação
+- [x] Itens, estoque e valor total
+- [ ] Validação pelo Swagger
+- [ ] Revisão final e tag `v1.0.0`
 
-- [ ] Entrada de estoque pela API.
-- [ ] Resumo de vendas por dia e produto, com carga em tabela de relatório.
-- [ ] Testes unitários da API.
-- [ ] Testes E2E dos fluxos centrais.
-- [ ] Fechamento: testes, auditorias e tag `v1.1.0`.
+## Extras
+
+- [ ] Entrada de estoque
+- [ ] Resumo de vendas por dia e produto
+- [ ] Testes unitários e E2E
+- [ ] Tag `v1.1.0`
+
+## Melhorias
+
+- [ ] Paginar e buscar produtos e clientes por nome (hoje as listas vêm inteiras)
+- [ ] Com a busca por nome na API, usar collation que ignore acentos (ex.: `Latin1_General_100_CI_AI`)
+- [ ] Avaliar `READ_COMMITTED_SNAPSHOT` se houver muitos usuários ao mesmo tempo, para as leituras não esperarem as gravações

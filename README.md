@@ -1,56 +1,95 @@
 # Sistema de Vendas
 
-Sistema de vendas com cadastro de clientes e produtos, pedidos e controle de estoque. A API é em ASP.NET Core com SQL Server e Dapper; o front é em Next.js.
+Aplicação para uma empresa registrar clientes e produtos, abrir pedidos e controlar o estoque. É um projeto de candidatura, não um sistema oficial da FGV Conhecimento. O pedido original está em [ENUNCIADO.md](ENUNCIADO.md).
 
-Este é um projeto de candidatura. Não é um sistema oficial da FGV Conhecimento. O enunciado original está em [ENUNCIADO.md](ENUNCIADO.md).
+## Como rodar
 
-## Pastas
+O projeto tem duas partes que ficam no ar ao mesmo tempo: a **API** (pasta `api`) e o **front** (pasta `web`). Suba a API primeiro.
 
-- [`api/`](api/README.md): API REST em ASP.NET Core. Regras de negócio, banco e estoque. Abra `api/Vendas.slnx` no Visual Studio.
-- [`web/`](web/README.md): interface em Next.js App Router, com as cinco telas do sistema.
+### O que instalar
 
-Cada pasta tem seu `README.md`, seu `ARQUITETURA.md` e seu `TODO.md`.
+- **Visual Studio 2026** com a carga de trabalho "ASP.NET e desenvolvimento Web". Ela traz o SDK do .NET 10 e o SQL Server LocalDB (confira se o componente "SQL Server Express LocalDB" está marcado). O Visual Studio 2022 não compila .NET 10.
+- **Node.js 24**, para o front.
+- **Git**, para baixar o projeto.
 
-## Marcos
+O LocalDB só existe no Windows. Não é preciso criar banco nem rodar script: a API faz isso na primeira execução.
 
-- **50%: pronto segundo o PDF.** Tudo o que o enunciado pede, com API, banco, front e repositório público.
-- **100%: pronto segundo o planejamento.** Os 50% mais as funções extras planejadas: entrada de estoque, impressão, resumo de vendas, revisão de design, testes e fechamento.
+### 1. Baixar e entrar na pasta raiz
 
-Hoje a API tem clientes, produtos, pedidos e itens com estoque. O front é só a estrutura.
+```
+git clone https://github.com/Ary-Pedro/desafio-fullstack-fgv.git
+cd desafio-fullstack-fgv
+```
 
-## Glossário
+**Todos os comandos deste arquivo são executados nesta pasta**, a que contém `api`, `web` e este `README.md`. Não entre em `api` nem em `web`.
 
-- **Cliente:** empresa identificada pelo CNPJ. Faz os pedidos.
-- **Produto:** item vendido, com nome, preço e estoque.
-- **Pedido:** compra de um Cliente, com data e valor total.
-- **Item do pedido:** um Produto dentro de um Pedido, com quantidade e preço unitário.
-- **Estoque:** quantidade disponível de um Produto.
-- **Valor total:** soma dos subtotais dos itens de um Pedido.
+### 2. Subir a API
 
-## Contribuição
+**Pelo Visual Studio:**
 
-Todos os commits vão direto na `main`, pequenos e um por entrega.
+1. Em "Abrir um projeto ou solução", escolha o arquivo `api\Vendas.slnx` (o arquivo, não a pasta).
+2. Na barra superior, deixe o perfil `http` selecionado.
+3. Aperte **F5** e aguarde o navegador abrir o Swagger.
+
+**Ou pelo terminal:**
+
+```
+dotnet run --project api/Vendas.Api
+```
+
+A API está pronta quando `http://localhost:5080/swagger` abrir. Na primeira vez pode levar alguns segundos, porque o banco `Vendas` é criado. Deixe o Visual Studio ou o terminal aberto.
+
+### 3. Subir o front
+
+Abra **outro terminal** e volte à pasta raiz (`cd caminho\ate\desafio-fullstack-fgv`):
+
+```
+npm --prefix web install
+npm --prefix web run dev
+```
+
+O `install` só é necessário na primeira vez. Abra `http://localhost:3000`.
+
+### 4. Percorrer os fluxos principais
+
+O banco começa vazio, então siga esta ordem:
+
+1. **Produtos** (menu superior): cadastre um produto com nome, preço e estoque.
+2. **Clientes**: cadastre um cliente. O CNPJ precisa ser válido; para testar, use `11.222.333/0001-81`.
+3. **Pedidos** → **Novo pedido**: informe o CNPJ do cliente e clique em **Abrir pedido**.
+4. Na edição do pedido, escolha a quantidade e clique em **Adicionar**. O estoque do produto diminui.
+5. Mude a quantidade ou o preço de um item: a alteração é salva ao sair do campo, ao apertar Enter ou em **Salvar**.
+6. **Remover** um item pede confirmação e devolve a quantidade ao estoque.
+7. Volte a **Pedidos**, filtre por data ou cliente e abra um pedido para ver os detalhes.
+
+Vale experimentar também o que o sistema recusa: CNPJ repetido ou inválido, e quantidade acima do estoque.
+
+### Se algo não funcionar
+
+| Sintoma | O que fazer |
+|---|---|
+| A tela mostra erro ao carregar ou salvar | Confira se a API continua no ar em `http://localhost:5080/swagger` |
+| "Address already in use" | Já há uma cópia rodando na porta 5080 ou 3000: feche-a |
+| Erro de conexão com o banco | Rode `sqllocaldb start MSSQLLocalDB` e suba a API de novo |
+| Primeira resposta lenta | Normal: o LocalDB se desliga quando fica parado |
+
+Para mudar a configuração (outro SQL Server, outro endereço da API), veja o [README da API](api/README.md) e o [README do front](web/README.md).
+
+## Como o projeto está montado
+
+A pasta `api` guarda as regras de negócio e o banco; a pasta `web`, as telas. As duas conversam por HTTP. Os detalhes estão na [arquitetura da API](api/ARQUITETURA.md) e na [arquitetura do front](web/ARQUITETURA.md).
 
 ```mermaid
 flowchart TD
-    A[Alteração] --> B{Verificação passou?}
-    B -->|Sim| C[Commit na main]
-    B -->|Não| A
+    A[Navegador] --> B[Front em Next.js]
+    B -->|HTTP e JSON| C[API em ASP.NET Core]
+    C -->|Dapper| D[(SQL Server)]
 ```
 
-### Commits
+## Vocabulário
 
-Padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/): `tipo(escopo): o que muda`, em português e no presente. O escopo é `api` ou `web` e fica de fora quando a mudança vale para os dois.
+Um **cliente** é uma empresa identificada pelo CNPJ. Ele faz **pedidos**, e cada pedido tem **itens**: um produto, a quantidade e o preço unitário. O **valor total** do pedido é a soma dos itens, e o **estoque** é o que ainda resta de cada produto.
 
-| Tipo | Quando usar | Exemplo |
-|---|---|---|
-| `feat` | função nova | `feat(api): cria e lista pedidos` |
-| `fix` | correção | `fix(web): corrige o total do pedido` |
-| `docs` | documentação | `docs: explica como rodar o projeto` |
-| `test` | testes | `test(api): cobre a regra de estoque` |
-| `chore` | configuração e tarefas de apoio | `chore: cria os projetos` |
+## Commits
 
-### Verificação antes do commit
-
-- API: `dotnet build api/Vendas.slnx`
-- Front: `npm --prefix web run lint` e `npm --prefix web run build`
+Os commits vão direto na `main`, no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/), em português: `feat(api): cria e lista pedidos`.

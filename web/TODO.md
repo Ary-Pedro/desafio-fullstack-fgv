@@ -1,18 +1,25 @@
 # TODO do front
 
-## 50%: pronto segundo o PDF
+O que já foi entregue e o que falta.
 
-- [x] Projetos limpos e documentação: projeto Next.js criado, página inicial provisória e os três `.md`.
-- [x] Base do front: camada de rede, máscaras, componentes reutilizáveis, hooks e as cinco rotas.
-- [ ] Lista de pedidos e cadastros: filtros por data e cliente, modal de novo pedido, cadastro de clientes e de produtos.
-- [ ] Telas do pedido: incluir, alterar e remover itens, com total sempre visível; detalhe do pedido.
-- [ ] Conferência das telas no navegador: critérios de aceite e fluxos centrais.
-- [ ] Entrega da v1: lint e build sem erro, README completo e tag `v1.0.0`.
+## Versão 1 (o que o PDF pede)
 
-## 100%: pronto segundo o planejamento
+- [x] Base: camada de rede, máscaras, componentes e rotas
+- [x] Lista de pedidos e cadastros
+- [x] Itens e detalhe do pedido
+- [ ] Conferência no navegador
+- [ ] Revisão final e tag `v1.0.0`
 
-- [ ] Entrada de estoque e impressão do detalhe do pedido.
-- [ ] Revisão de design e Lighthouse igual ou acima de 90.
-- [ ] Testes unitários do front.
-- [ ] Testes E2E dos fluxos centrais.
-- [ ] Fechamento: testes, auditorias e tag `v1.1.0`.
+## Extras
+
+- [ ] Entrada de estoque e impressão do pedido
+- [ ] Revisão de design e Lighthouse 90 ou mais
+- [ ] Testes unitários e E2E
+- [ ] Tag `v1.1.0`
+
+## Melhorias
+
+- [ ] Fechar o modal ao clicar fora
+- [ ] Guardar filtros e página na URL
+- [ ] Evitar o salto do texto ao carregar a fonte
+- [ ] Paginar e buscar produtos e clientes por nome, na API e nas telas

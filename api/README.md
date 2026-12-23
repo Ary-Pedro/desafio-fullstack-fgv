@@ -1,56 +1,21 @@
 # API
 
-API REST em ASP.NET Core (.NET 10) para o sistema de vendas. Esta pasta contém a solução `Vendas.slnx`.
+Como rodar a API. Os comandos são executados na pasta raiz do projeto; o passo a passo completo está no [README principal](../README.md). O desenho dela está em [ARQUITETURA.md](ARQUITETURA.md).
 
-## Finalidade
+## Pelo Visual Studio
 
-Expor os cadastros, pedidos e itens do sistema por HTTP, com SQL Server e Dapper.
+Abra o arquivo `api/Vendas.slnx` (o arquivo, não a pasta), escolha o perfil `http` e aperte F5. É preciso o Visual Studio 2026: o 2022 não compila .NET 10.
 
-## Escopo
+## Pelo terminal
 
-**Hoje**
+```
+dotnet run --project api/Vendas.Api
+```
 
-- Base do projeto: banco criado ao iniciar (só em desenvolvimento), erros em `ProblemDetails`, modelos, DTOs e rotas no Swagger.
-- Clientes e produtos: cadastrar e listar, com CNPJ único.
-- Pedidos: abrir pelo CNPJ, listar com filtro de data e cliente, com paginação, e detalhar.
-- Itens: incluir, alterar e remover, com controle de estoque e valor total recalculado no back.
-- `GET /health` responde 200.
+A API responde em `http://localhost:5080`, e o Swagger, em `/swagger`, permite testar cada rota.
 
-**Planejado** (ver [TODO.md](TODO.md))
+## Banco de dados
 
-- Entrada de estoque e resumo de vendas (funções extras).
-- Testes automatizados e validação pelo Swagger (Portão).
+Em desenvolvimento, o banco `Vendas` é criado no LocalDB na primeira execução, a partir de `db/schema.sql`. O LocalDB se desliga quando fica ocioso, então a primeira requisição depois de um tempo parado pode demorar alguns segundos.
 
-**Fora do escopo**
-
-- Login e controle de acesso.
-- Cache, mensageria e Entity Framework.
-
-## Como rodar
-
-Pré-requisito: Visual Studio 2026 ou SDK do .NET 10 ou superior. O Visual Studio 2022 não compila .NET 10. O SQL Server LocalDB já vem com o Visual Studio.
-
-**Visual Studio**
-
-1. Abra `api/Vendas.slnx` (não a pasta).
-2. Escolha o perfil `http` e aperte F5. A API sobe em `http://localhost:5080` e abre o Swagger em `/swagger`.
-3. O banco `Vendas` é criado na primeira execução, com as tabelas de `db/schema.sql`.
-
-**Terminal**
-
-1. Na raiz do repositório, rode `dotnet build api/Vendas.slnx`.
-2. Rode `dotnet run --project api/Vendas.Api`.
-3. Abra `http://localhost:5080/swagger`.
-
-**Outro SQL Server**
-
-Defina `ConnectionStrings__Vendas` com a string de conexão antes de subir a API. O padrão é `Server=(localdb)\MSSQLLocalDB;Database=Vendas;Integrated Security=true;TrustServerCertificate=true;Connect Timeout=60`.
-
-**Banco na mão**
-
-`db/schema.sql` cria as tabelas. Para rodar sem a criação automática, defina `Banco__CriarAoIniciar=false`.
-
-## Planejamento e entregas
-
-- O que falta: [TODO.md](TODO.md).
-- Escolhas técnicas e estrutura de pastas: [ARQUITETURA.md](ARQUITETURA.md).
+Para usar outro SQL Server, defina `ConnectionStrings__Vendas`. Para criar o banco à mão, rode o script e defina `Banco__CriarAoIniciar=false`.
