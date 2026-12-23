@@ -1,42 +1,43 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Paginacao } from "@/components/ui/Paginacao";
+import { useBuscaPaginada } from "@/hooks/useBuscaPaginada";
+import type { ConsultaPaginada, Pagina } from "@/lib/types";
 
 export type Opcao = { valor: number; rotulo: string; detalhe?: string };
 
 type Props = {
   label: string;
   rotuloTodos: string;
-  opcoes: Opcao[];
+  nadaEncontrado: string;
+  // Nome da opção escolhida, que pode não estar na página carregada.
+  rotuloEscolhido?: string;
   valor?: number;
   erro?: string;
-  aoMudar: (valor: number | undefined) => void;
+  // Precisa ser estável (definida fora do componente).
+  buscar: (consulta: ConsultaPaginada, signal: AbortSignal) => Promise<Pagina<Opcao>>;
+  aoMudar: (valor: number | undefined, opcao?: Opcao) => void;
 };
 
-// Ignora maiúsculas e acentos; números também são comparados sem a pontuação (CNPJ).
-const simplificar = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const POR_PAGINA = 8;
 
-function combina({ rotulo, detalhe = "" }: Opcao, busca: string) {
-  const termo = simplificar(busca.trim());
-  const semPontuacao = termo.replace(/[./-]/g, "");
-  return (
-    simplificar(rotulo).includes(termo) ||
-    (semPontuacao !== "" && simplificar(detalhe).replace(/[./-]/g, "").includes(semPontuacao))
-  );
-}
-
-export function SelecaoComBusca({ label, rotuloTodos, opcoes, valor, erro, aoMudar }: Props) {
+export function SelecaoComBusca({ label, rotuloTodos, nadaEncontrado, rotuloEscolhido, valor, erro, buscar, aoMudar }: Props) {
   const id = useId();
   const [aberto, setAberto] = useState(false);
   const [busca, setBusca] = useState("");
-  const [ativo, setAtivo] = useState(0);
+  const [page, setPage] = useState(1);
+  // null: a marcação acompanha a opção escolhida, mesmo que a página ainda esteja chegando.
+  const [marcado, setMarcado] = useState<number | null>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const lista = useRef<HTMLUListElement>(null);
+  const consulta = useBuscaPaginada(buscar, { busca, page, pageSize: POR_PAGINA }, aberto);
 
-  const filtradas = opcoes.filter((opcao) => combina(opcao, busca));
-  // "Todos" só aparece sem busca: com texto digitado, o que se quer é um cliente.
-  const itens: (Opcao | null)[] = busca ? filtradas : [null, ...filtradas];
-  const selecionada = opcoes.find((opcao) => opcao.valor === valor);
+  const opcoes = consulta.pagina?.itens ?? [];
+  // "Todos" só aparece na primeira página e sem busca: com texto digitado, o que se quer é um registro.
+  const itens: (Opcao | null)[] = !busca && page === 1 ? [null, ...opcoes] : opcoes;
+  const totalPaginas = Math.ceil((consulta.pagina?.total ?? 0) / POR_PAGINA);
+  const ativo = marcado ?? Math.max(0, itens.findIndex((opcao) => opcao?.valor === valor));
 
   useEffect(() => {
     if (aberto) lista.current?.children[ativo]?.scrollIntoView({ block: "nearest" });
@@ -44,7 +45,9 @@ export function SelecaoComBusca({ label, rotuloTodos, opcoes, valor, erro, aoMud
 
   function abrir() {
     setBusca("");
-    setAtivo(Math.max(0, opcoes.findIndex((opcao) => opcao.valor === valor) + 1));
+    setPage(1);
+    setMarcado(null);
+    consulta.recarregar();
     setAberto(true);
   }
 
@@ -54,16 +57,24 @@ export function SelecaoComBusca({ label, rotuloTodos, opcoes, valor, erro, aoMud
   }
 
   function escolher(opcao: Opcao | null) {
-    aoMudar(opcao?.valor);
+    aoMudar(opcao?.valor, opcao ?? undefined);
     fechar();
   }
 
+  function irPara(pagina: number) {
+    if (pagina < 1 || pagina > totalPaginas) return;
+    setPage(pagina);
+    setMarcado(null);
+  }
+
   function teclar(e: KeyboardEvent) {
-    if (e.key === "ArrowDown") setAtivo((i) => Math.min(i + 1, itens.length - 1));
-    else if (e.key === "ArrowUp") setAtivo((i) => Math.max(i - 1, 0));
-    else if (e.key === "Enter" && ativo < itens.length) escolher(itens[ativo]);
-    else if (e.key === "Escape") fechar();
-    else return;
+    if (e.key === "ArrowDown") setMarcado(Math.min(ativo + 1, itens.length - 1));
+    else if (e.key === "ArrowUp") setMarcado(Math.max(ativo - 1, 0));
+    else if (e.key === "PageDown") irPara(page + 1);
+    else if (e.key === "PageUp") irPara(page - 1);
+    // Enter só vale com a lista já atualizada, para não escolher um resultado da busca anterior.
+    else if (e.key === "Enter" && !consulta.carregando && ativo < itens.length) escolher(itens[ativo]);
+    else if (e.key !== "Enter") return;
     e.preventDefault();
   }
 
@@ -72,6 +83,11 @@ export function SelecaoComBusca({ label, rotuloTodos, opcoes, valor, erro, aoMud
       className="relative flex min-w-0 flex-col gap-1"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setAberto(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !aberto) return;
+        e.preventDefault();
+        fechar();
       }}
     >
       <span id={`${id}-rotulo`} className="text-sm font-medium text-texto">{label}</span>
@@ -85,7 +101,7 @@ export function SelecaoComBusca({ label, rotuloTodos, opcoes, valor, erro, aoMud
         onClick={() => (aberto ? setAberto(false) : abrir())}
         className={`flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-cartao px-3 text-left text-sm text-texto focus-visible:outline-2 focus-visible:outline-link ${erro ? "border-perigo" : "border-borda"}`}
       >
-        <span className="truncate">{selecionada?.rotulo ?? rotuloTodos}</span>
+        <span className="truncate">{valor === undefined ? rotuloTodos : (rotuloEscolhido ?? "Carregando…")}</span>
         <svg aria-hidden viewBox="0 0 20 20" className="size-4 shrink-0 text-texto-secundario" fill="none" stroke="currentColor" strokeWidth="1.8">
           <path d="m5 7.5 5 5 5-5" />
         </svg>
@@ -93,7 +109,7 @@ export function SelecaoComBusca({ label, rotuloTodos, opcoes, valor, erro, aoMud
       {erro && <p className="text-sm text-perigo">{erro}</p>}
 
       {aberto && (
-        <div className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-borda bg-cartao shadow-md">
+        <div className="absolute inset-x-0 top-full z-20 mt-1 min-w-72 overflow-hidden rounded-lg border border-borda bg-cartao shadow-md">
           <div className="border-b border-borda p-2">
             <input
               autoFocus
@@ -103,18 +119,20 @@ export function SelecaoComBusca({ label, rotuloTodos, opcoes, valor, erro, aoMud
               aria-controls={`${id}-lista`}
               aria-activedescendant={ativo < itens.length ? `${id}-${ativo}` : undefined}
               autoComplete="off"
+              maxLength={150}
               placeholder="Buscar por nome ou CNPJ"
               value={busca}
               onChange={(e) => {
                 setBusca(e.target.value);
-                setAtivo(0);
+                setPage(1);
+                setMarcado(0);
               }}
               onKeyDown={teclar}
               className="h-9 w-full rounded-lg border border-borda bg-cartao px-3 text-sm focus-visible:outline-2 focus-visible:outline-link"
             />
           </div>
           {/* mousedown cancelado: o foco fica na busca e a lista não fecha antes do clique. */}
-          <ul ref={lista} id={`${id}-lista`} role="listbox" aria-label={label} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} className="max-h-64 overflow-y-auto py-1">
+          <ul ref={lista} id={`${id}-lista`} role="listbox" aria-label={label} aria-busy={consulta.carregando || undefined} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} className="max-h-[min(16rem,30vh)] overflow-y-auto py-1">
             {itens.map((opcao, i) => (
               <li
                 key={opcao?.valor ?? "todos"}
@@ -122,7 +140,7 @@ export function SelecaoComBusca({ label, rotuloTodos, opcoes, valor, erro, aoMud
                 role="option"
                 aria-selected={opcao?.valor === valor}
                 onClick={() => escolher(opcao)}
-                onMouseMove={() => setAtivo(i)}
+                onMouseMove={() => setMarcado(i)}
                 className={`cursor-pointer px-3 py-1.5 text-sm ${i === ativo ? "bg-fundo" : ""} ${opcao?.valor === valor ? "font-semibold text-primaria" : "text-texto"}`}
               >
                 <span className="block truncate">{opcao?.rotulo ?? rotuloTodos}</span>
@@ -130,8 +148,23 @@ export function SelecaoComBusca({ label, rotuloTodos, opcoes, valor, erro, aoMud
               </li>
             ))}
           </ul>
-          {filtradas.length === 0 && (
-            <p role="status" className="px-3 pb-3 text-sm text-texto-secundario">Nenhum cliente encontrado.</p>
+          {consulta.erro ? (
+            <p role="alert" className="px-3 pb-3 text-sm text-perigo">{consulta.erro}</p>
+          ) : (
+            !consulta.carregando && opcoes.length === 0 && (
+              <p role="status" className="px-3 pb-3 text-sm text-texto-secundario">{nadaEncontrado}</p>
+            )
+          )}
+          {consulta.pagina && totalPaginas > 1 && (
+            <Paginacao
+              pagina={consulta.pagina}
+              singular="registro"
+              plural="registros"
+              rotulo={`Páginas de ${label}`}
+              aoMudar={irPara}
+              manterFoco
+              className="border-t border-borda p-2 text-xs"
+            />
           )}
         </div>
       )}

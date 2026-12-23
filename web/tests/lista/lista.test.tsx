@@ -13,6 +13,7 @@ import {
   corpoDa,
   joao,
   mockFetch,
+  pagina,
   paginaDe,
   pedidoBase,
   problema,
@@ -129,7 +130,7 @@ describe("Abrir pedido: NovoPedidoModal", () => {
 describe("Consultar pedidos: FiltrosPedidos", () => {
   it("data inicial e data final avisam a mudança com o valor novo", () => {
     const aoMudar = vi.fn();
-    renderizar(<FiltrosPedidos filtro={{ page: 1 }} clientes={clientes} aoMudar={aoMudar} aoLimpar={vi.fn()} />);
+    renderizar(<FiltrosPedidos filtro={{ page: 1 }} aoMudar={aoMudar} aoLimpar={vi.fn()} />);
 
     fireEvent.change(screen.getByLabelText("Data inicial"), { target: { value: "2026-05-01" } });
     expect(aoMudar).toHaveBeenLastCalledWith({ dataInicio: "2026-05-01" });
@@ -142,7 +143,7 @@ describe("Consultar pedidos: FiltrosPedidos", () => {
     renderizar(
       <FiltrosPedidos
         filtro={{ page: 1, dataInicio: "2026-05-10", dataFim: "2026-05-01" }}
-        clientes={clientes}
+       
         erroPeriodo="Data inicial maior que a data final."
         aoMudar={vi.fn()}
         aoLimpar={vi.fn()}
@@ -156,13 +157,13 @@ describe("Consultar pedidos: FiltrosPedidos", () => {
     const usuario = userEvent.setup();
     const aoLimpar = vi.fn();
     const { rerender } = renderizar(
-      <FiltrosPedidos filtro={{ page: 1 }} clientes={clientes} aoMudar={vi.fn()} aoLimpar={aoLimpar} />,
+      <FiltrosPedidos filtro={{ page: 1 }} aoMudar={vi.fn()} aoLimpar={aoLimpar} />,
     );
     await usuario.click(screen.getByRole("button", { name: "Limpar filtros" }));
     expect(aoLimpar).not.toHaveBeenCalled();
 
     rerender(
-      <FiltrosPedidos filtro={{ page: 1, codCliente: 1 }} clientes={clientes} aoMudar={vi.fn()} aoLimpar={aoLimpar} />,
+      <FiltrosPedidos filtro={{ page: 1, codCliente: 1 }} aoMudar={vi.fn()} aoLimpar={aoLimpar} />,
     );
     await usuario.click(screen.getByRole("button", { name: "Limpar filtros" }));
     expect(aoLimpar).toHaveBeenCalledTimes(1);
@@ -171,25 +172,26 @@ describe("Consultar pedidos: FiltrosPedidos", () => {
   it("escolher um cliente no seletor avisa o código dele", async () => {
     const usuario = userEvent.setup();
     const aoMudar = vi.fn();
-    renderizar(<FiltrosPedidos filtro={{ page: 1 }} clientes={clientes} aoMudar={aoMudar} aoLimpar={vi.fn()} />);
+    mockFetch(() => resposta(pagina(clientes, 2, 1, 8)));
+    renderizar(<FiltrosPedidos filtro={{ page: 1 }} aoMudar={aoMudar} aoLimpar={vi.fn()} />);
 
     await usuario.click(screen.getByRole("button", { name: /Cliente/ }));
-    await usuario.click(screen.getByRole("option", { name: /João Mendes/ }));
+    await usuario.click(await screen.findByRole("option", { name: /João Mendes/ }));
 
     expect(aoMudar).toHaveBeenCalledWith({ codCliente: 2 });
   });
 
-  it("erro ao carregar clientes aparece sob o seletor", () => {
-    renderizar(
-      <FiltrosPedidos
-        filtro={{ page: 1 }}
-        clientes={[]}
-        erroClientes="Clientes indisponíveis."
-        aoMudar={vi.fn()}
-        aoLimpar={vi.fn()}
-      />,
-    );
-    expect(screen.getByText("Clientes indisponíveis.")).toBeInTheDocument();
+  it("filtro que veio do endereço mostra o nome do cliente", async () => {
+    const fetchFalso = mockFetch(() => resposta(joao));
+    renderizar(<FiltrosPedidos filtro={{ page: 1, codCliente: 2 }} aoMudar={vi.fn()} aoLimpar={vi.fn()} />);
+    expect(await screen.findByRole("button", { name: /João Mendes/ })).toBeInTheDocument();
+    expect(String(fetchFalso.mock.calls[0][0])).toMatch(/\/api\/clientes\/2$/);
+  });
+
+  it("cliente do filtro que não existe mostra o erro sob o seletor", async () => {
+    mockFetch(() => problema(404, "Cliente não encontrado."));
+    renderizar(<FiltrosPedidos filtro={{ page: 1, codCliente: 9 }} aoMudar={vi.fn()} aoLimpar={vi.fn()} />);
+    expect(await screen.findByText("Cliente não encontrado.")).toBeInTheDocument();
   });
 });
 
@@ -260,7 +262,8 @@ describe("TabelaPedidos", () => {
 describe("Consultar pedidos: TelaPedidos", () => {
   const rotas = (pedidos = paginaDe([resumoPedido])) =>
     mockFetch((url) => {
-      if (url.includes("/api/clientes")) return resposta(clientes);
+      if (url.includes("/api/clientes?")) return resposta(pagina(clientes, 2, 1, 8));
+      if (url.includes("/api/clientes/")) return resposta(joao);
       if (url.includes("/api/pedidos?")) return resposta(pedidos);
       return problema(599, `rota não mockada: ${url}`);
     });
@@ -287,7 +290,7 @@ describe("Consultar pedidos: TelaPedidos", () => {
   });
 
   it("erro da API aparece como alerta na tela", async () => {
-    mockFetch((url) => (url.includes("/api/clientes") ? resposta(clientes) : problema(500, "Falha ao listar.")));
+    mockFetch(() => problema(500, "Falha ao listar."));
     renderizar(<TelaPedidos />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Falha ao listar.");
   });
@@ -299,7 +302,7 @@ describe("Consultar pedidos: TelaPedidos", () => {
     await screen.findByRole("link", { name: "Pedido 7" });
 
     await usuario.click(screen.getByRole("button", { name: /Cliente/ }));
-    await usuario.click(screen.getByRole("option", { name: /João Mendes/ }));
+    await usuario.click(await screen.findByRole("option", { name: /João Mendes/ }));
 
     await waitFor(() => expect(chamadas(fetchFalso, "GET", "codCliente=2")).not.toHaveLength(0));
     expect(String(chamadas(fetchFalso, "GET", "codCliente=2").at(-1)?.[0])).toMatch(/page=1/);
@@ -356,10 +359,23 @@ describe("Consultar pedidos: TelaPedidos", () => {
     expect(screen.getByRole("dialog", { name: "Novo pedido" })).toHaveAttribute("open");
   });
 
-  it("erro ao carregar clientes aparece no seletor de cliente", async () => {
-    mockFetch((url) => (url.includes("/api/clientes") ? problema(500, "Clientes indisponíveis.") : resposta(paginaDe([resumoPedido]))));
+  it("erro ao buscar clientes aparece na lista suspensa", async () => {
+    const usuario = userEvent.setup();
+    mockFetch((url) => (url.includes("/api/clientes?") ? problema(500, "Clientes indisponíveis.") : resposta(paginaDe([resumoPedido]))));
     renderizar(<TelaPedidos />);
+    await usuario.click(screen.getByRole("button", { name: /Cliente/ }));
     expect(await screen.findByText("Clientes indisponíveis.")).toBeInTheDocument();
+  });
+
+  it("o filtro fica no endereço e é retomado ao voltar", async () => {
+    const fetchFalso = rotas();
+    renderizar(<TelaPedidos filtroInicial={{ page: 1, codCliente: 2, dataInicio: "2026-05-01" }} />);
+    expect(await screen.findByRole("button", { name: /João Mendes/ })).toBeInTheDocument();
+    expect(screen.getByLabelText("Data inicial")).toHaveValue("2026-05-01");
+    await waitFor(() => expect(chamadas(fetchFalso, "GET", "codCliente=2")).not.toHaveLength(0));
+
+    fireEvent.change(screen.getByLabelText("Data final"), { target: { value: "2026-05-31" } });
+    expect(window.location.search).toBe("?dataInicio=2026-05-01&dataFim=2026-05-31&codCliente=2");
   });
 
   it("a linha de pedido dentro da lista mostra o cliente", async () => {

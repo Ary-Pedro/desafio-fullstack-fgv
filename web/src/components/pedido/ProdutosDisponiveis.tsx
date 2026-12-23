@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -40,6 +41,11 @@ function LinhaProduto({ produto, ocupado, aoAdicionar }: LinhaProps) {
           <p className="whitespace-nowrap text-sm tabular-nums text-texto-secundario">
             {semEstoque ? "Sem estoque" : `${formatarQuantidade(produto.estoque)} em estoque`}
           </p>
+          {semEstoque && (
+            <Link href={`/produtos/novo?busca=${encodeURIComponent(produto.nome)}`} className="text-sm text-link underline">
+              Dar entrada de {produto.nome}
+            </Link>
+          )}
         </div>
         <Input
           label="Quantidade"

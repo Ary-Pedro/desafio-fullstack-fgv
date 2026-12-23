@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { LinhaItem } from "@/components/pedido/LinhaItem";
 import { ProdutosDisponiveis } from "@/components/pedido/ProdutosDisponiveis";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Estado } from "@/components/ui/Estado";
+import { PainelProdutos } from "@/components/produtos/PainelProdutos";
 import { TopoPedido } from "@/components/pedido/TopoPedido";
 import { useProdutos } from "@/hooks/useProdutos";
 import { usePedido } from "@/hooks/usePedido";
@@ -102,20 +102,17 @@ export function TelaEditarPedido({ codPedido }: { codPedido: number }) {
 
           <section aria-labelledby="titulo-produtos" className="rounded-lg border border-borda bg-cartao">
             <h2 id="titulo-produtos" className="border-b border-borda px-5 py-4 text-lg font-semibold">Produtos</h2>
-            <Estado
-              carregando={produtos.carregando && produtos.produtos.length === 0}
-              erro={produtos.erro}
-              vazio={!produtos.carregando && !produtos.erro && produtos.produtos.length === 0}
-              mensagemVazia="Nenhum produto cadastrado."
-            />
-            {produtos.produtos.length > 0 && (
+            <PainelProdutos catalogo={produtos}>
               <ProdutosDisponiveis produtos={produtos.produtos} ocupado={ocupado} aoAdicionar={adicionar} />
-            )}
+            </PainelProdutos>
           </section>
 
+          {/* aria-live: o leitor de tela anuncia o novo total a cada mudança. */}
           <div
+            aria-live="polite"
+            aria-atomic="true"
             className={`sticky bottom-0 flex items-center justify-between border-t px-5 py-4 transition-colors duration-200 motion-reduce:transition-none ${
-              grudado ? "border-turquesa bg-[#E8F0F8] text-primaria shadow-[0_-4px_12px_rgba(0,45,77,0.12)]" : "border-borda bg-cartao"
+              grudado ? "border-turquesa bg-destaque text-primaria shadow-[0_-4px_12px_rgba(0,45,77,0.12)]" : "border-borda bg-cartao"
             }`}
           >
             <span className={`text-sm ${grudado ? "text-primaria" : "text-texto-secundario"}`}>Total do pedido</span>

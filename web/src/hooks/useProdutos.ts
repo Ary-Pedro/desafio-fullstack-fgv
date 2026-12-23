@@ -1,12 +1,25 @@
 "use client";
 
-import { useCarregar } from "@/hooks/useCarregar";
+import { useState } from "react";
+import { useBuscaPaginada } from "@/hooks/useBuscaPaginada";
 import { api } from "@/lib/api";
-import type { Produto } from "@/lib/types";
 
-const nenhum: Produto[] = [];
+const POR_PAGINA = 10;
 
-export function useProdutos() {
-  const { dados, carregando, erro, recarregar } = useCarregar(api.listarProdutos);
-  return { produtos: dados ?? nenhum, carregando, erro, recarregar };
+// Catálogo com busca por nome: a digitação volta para a primeira página.
+export function useProdutos(buscaInicial = "") {
+  const [busca, setBusca] = useState(buscaInicial);
+  const [page, setPage] = useState(1);
+  const consulta = useBuscaPaginada(api.listarProdutos, { busca, page, pageSize: POR_PAGINA });
+
+  return {
+    ...consulta,
+    produtos: consulta.pagina?.itens ?? [],
+    busca,
+    aoBuscar: (texto: string) => {
+      setBusca(texto);
+      setPage(1);
+    },
+    aoMudarPagina: setPage,
+  };
 }

@@ -25,8 +25,8 @@ const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
 describe("Página inicial: pedidos", () => {
   it("abre a lista de pedidos com os pedidos do servidor", async () => {
-    mockFetch((url) => (url.includes("/api/clientes") ? resposta([]) : resposta(paginaDe([resumoPedido]))));
-    renderizar(<Inicial />);
+    mockFetch(() => resposta(paginaDe([resumoPedido])));
+    renderizar(await Inicial({ searchParams: Promise.resolve({}) }));
     expect(await screen.findByRole("link", { name: "Pedido 7" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Pedidos" })).toBeInTheDocument();
   });
@@ -50,7 +50,7 @@ describe("Ver o pedido: rotas com id", () => {
 
 describe("Editar pedido: rota com id", () => {
   it("id válido abre a tela de edição", async () => {
-    mockFetch((url) => (url.endsWith("/api/produtos") ? resposta([]) : resposta(pedidoBase())));
+    mockFetch((url) => (url.includes("/api/produtos?") ? resposta(paginaDe([])) : resposta(pedidoBase())));
     renderizar(await PaginaEditar(params("7")));
     expect(await screen.findByRole("heading", { name: "Editar pedido 7" })).toBeInTheDocument();
   });
@@ -62,8 +62,9 @@ describe("páginas de cadastro", () => {
     expect(screen.getByRole("heading", { name: "Novo cliente" })).toBeInTheDocument();
   });
 
-  it("cadastro de produto tem a própria rota", () => {
-    renderizar(<NovoProduto />);
+  it("cadastro de produto tem a própria rota", async () => {
+    mockFetch(() => resposta(paginaDe([])));
+    renderizar(await NovoProduto({ searchParams: Promise.resolve({ busca: ["ignorada"] }) }));
     expect(screen.getByRole("heading", { name: "Novo produto" })).toBeInTheDocument();
   });
 });

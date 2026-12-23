@@ -12,7 +12,7 @@ import { produtoSchema } from "@/lib/schemas";
 
 type Entrada = z.input<typeof produtoSchema>;
 type Saida = z.output<typeof produtoSchema>;
-export function FormProduto() {
+export function FormProduto({ aoCadastrar }: { aoCadastrar?: () => void }) {
   const { avisarSucesso, avisarErro } = useToast();
   const {
     register,
@@ -30,6 +30,7 @@ export function FormProduto() {
       await api.criarProduto(dados);
       avisarSucesso("Produto cadastrado.");
       reset();
+      aoCadastrar?.();
     } catch (e) {
       avisarErro(mensagemDeErro(e));
     }

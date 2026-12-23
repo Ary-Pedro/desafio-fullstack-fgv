@@ -1,19 +1,27 @@
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { SelecaoComBusca } from "@/components/ui/SelecaoComBusca";
+import { SelecaoComBusca, type Opcao } from "@/components/ui/SelecaoComBusca";
+import { useCliente } from "@/hooks/useCliente";
+import { api } from "@/lib/api";
 import { mascaraCnpj } from "@/lib/masks";
-import type { Cliente, FiltroPedidos } from "@/lib/types";
+import type { Cliente, ConsultaPaginada, FiltroPedidos } from "@/lib/types";
+
+const opcaoDoCliente = (c: Cliente): Opcao => ({ valor: c.codCliente, rotulo: c.nome, detalhe: mascaraCnpj(c.cnpj) });
+
+async function buscarClientes(consulta: ConsultaPaginada, signal: AbortSignal) {
+  const pagina = await api.listarClientes(consulta, signal);
+  return { ...pagina, itens: pagina.itens.map(opcaoDoCliente) };
+}
 
 type Props = {
   filtro: FiltroPedidos;
-  clientes: Cliente[];
-  erroClientes?: string | null;
   erroPeriodo?: string;
   aoMudar: (parcial: Partial<FiltroPedidos>) => void;
   aoLimpar: () => void;
 };
 
-export function FiltrosPedidos({ filtro, clientes, erroClientes, erroPeriodo, aoMudar, aoLimpar }: Props) {
+export function FiltrosPedidos({ filtro, erroPeriodo, aoMudar, aoLimpar }: Props) {
+  const { cliente, erro: erroCliente } = useCliente(filtro.codCliente);
   const temFiltro = !!(filtro.dataInicio || filtro.dataFim || filtro.codCliente);
   return (
     <div className="grid items-start gap-4 rounded-lg border border-borda bg-cartao p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]">
@@ -33,9 +41,11 @@ export function FiltrosPedidos({ filtro, clientes, erroClientes, erroPeriodo, ao
       <SelecaoComBusca
         label="Cliente"
         rotuloTodos="Todos os clientes"
-        opcoes={clientes.map((c) => ({ valor: c.codCliente, rotulo: c.nome, detalhe: mascaraCnpj(c.cnpj) }))}
+        nadaEncontrado="Nenhum cliente encontrado."
+        buscar={buscarClientes}
+        rotuloEscolhido={cliente?.nome}
         valor={filtro.codCliente}
-        erro={erroClientes ?? undefined}
+        erro={erroCliente ?? undefined}
         aoMudar={(codCliente) => aoMudar({ codCliente })}
       />
       <Button variante="secondary" className="sm:mt-6 whitespace-nowrap" onClick={aoLimpar} disabled={!temFiltro}>

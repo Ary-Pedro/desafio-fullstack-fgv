@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { api, ApiError, mensagemDeErro } from "@/lib/api";
-import { chamadas, corpoDa, mockFetch, problema, resposta } from "../apoio";
+import { chamadas, corpoDa, mockFetch, pagina, problema, resposta } from "../apoio";
 import { cliente, pedidoBase } from "../apoio";
 
 describe("Cadastrar cliente: chamada à API", () => {
@@ -27,7 +27,7 @@ describe("Cadastrar cliente: chamada à API", () => {
     mockFetch(() => {
       throw new TypeError("Failed to fetch");
     });
-    const erro = await api.listarClientes().catch((e) => e);
+    const erro = await api.listarClientes({ busca: "", page: 1, pageSize: 8 }).catch((e) => e);
     expect(erro).toBeInstanceOf(ApiError);
     expect(erro).toMatchObject({ status: 0, message: "Não foi possível falar com a API." });
   });
@@ -38,7 +38,7 @@ describe("Cadastrar cliente: chamada à API", () => {
       controle.abort();
       return Promise.reject(new DOMException("aborted", "AbortError"));
     });
-    const erro = await api.listarClientes(controle.signal).catch((e) => e);
+    const erro = await api.listarClientes({ busca: "", page: 1, pageSize: 8 }, controle.signal).catch((e) => e);
     expect(erro).not.toBeInstanceOf(ApiError);
     expect(erro).toMatchObject({ name: "AbortError" });
   });
@@ -66,7 +66,7 @@ describe("erros de API no formato ProblemDetails", () => {
 
   it("corpo que não é JSON (ex.: página de erro do servidor) vira mensagem genérica", async () => {
     mockFetch(() => new Response("<html>erro</html>", { status: 500 }));
-    await expect(api.listarProdutos()).rejects.toMatchObject({ status: 500, message: "Erro inesperado." });
+    await expect(api.listarProdutos({ busca: "", page: 1, pageSize: 10 })).rejects.toMatchObject({ status: 500, message: "Erro inesperado." });
   });
 
   it("resposta de erro sem corpo vira mensagem genérica com o status", async () => {
@@ -125,5 +125,33 @@ describe("mensagemDeErro", () => {
 
   it("valor que não é Error vira mensagem genérica", () => {
     expect(mensagemDeErro("x")).toBe("Erro inesperado.");
+  });
+});
+
+describe("listas com busca e página", () => {
+  it("busca vazia não vai para o endereço", async () => {
+    const fetchFalso = mockFetch(() => resposta(pagina([])));
+    await api.listarProdutos({ busca: "", page: 2, pageSize: 10 });
+    expect(String(fetchFalso.mock.calls[0][0])).toMatch(/\/api\/produtos\?page=2&pageSize=10$/);
+  });
+
+  it("a busca vai codificada no endereço", async () => {
+    const fetchFalso = mockFetch(() => resposta(pagina([])));
+    await api.listarClientes({ busca: "João & Cia", page: 1, pageSize: 8 });
+    const url = new URL(String(fetchFalso.mock.calls[0][0]));
+    expect(url.searchParams.get("busca")).toBe("João & Cia");
+  });
+
+  it("um cliente é consultado pelo código", async () => {
+    const fetchFalso = mockFetch(() => resposta(cliente));
+    await expect(api.obterCliente(1)).resolves.toEqual(cliente);
+    expect(String(fetchFalso.mock.calls[0][0])).toMatch(/\/api\/clientes\/1$/);
+  });
+
+  it("a entrada de estoque envia só a quantidade", async () => {
+    const fetchFalso = mockFetch(() => resposta({ codProduto: 10, nome: "Monitor", preco: 1, estoque: 8 }));
+    await api.darEntrada(10, 5);
+    expect(String(fetchFalso.mock.calls[0][0])).toMatch(/\/api\/produtos\/10\/estoque$/);
+    expect(corpoDa(fetchFalso.mock.calls[0])).toEqual({ quantidade: 5 });
   });
 });

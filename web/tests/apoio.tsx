@@ -80,10 +80,14 @@ export function rotasEdicao(acao: Rota = () => resposta(pedidoBase())): Rota {
   return (url, init) => {
     const metodo = init.method ?? "GET";
     if (metodo === "GET" && url.endsWith("/api/pedidos/7")) return resposta(pedidoBase());
-    if (metodo === "GET" && url.endsWith("/api/produtos")) return resposta(produtosBase());
+    if (metodo === "GET" && url.includes("/api/produtos?")) return resposta(pagina(produtosBase()));
     if (url.includes("/api/pedidos/7/itens")) return acao(url, init);
     return problema(599, `rota não mockada: ${metodo} ${url}`);
   };
+}
+
+export function pagina<T>(itens: T[], total = itens.length, page = 1, pageSize = 10): Pagina<T> {
+  return { itens, total, page, pageSize };
 }
 
 export function paginaDe(itens: PedidoResumo[], total = itens.length, page = 1, pageSize = 10): Pagina<PedidoResumo> {

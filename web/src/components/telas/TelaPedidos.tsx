@@ -6,22 +6,25 @@ import { Estado } from "@/components/ui/Estado";
 import { FiltrosPedidos } from "@/components/lista/FiltrosPedidos";
 import { NovoPedidoModal } from "@/components/lista/NovoPedidoModal";
 import { TabelaPedidos } from "@/components/lista/TabelaPedidos";
-import { useClientes } from "@/hooks/useClientes";
 import { usePedidos } from "@/hooks/usePedidos";
+import { enderecoDoFiltro } from "@/lib/filtros";
 import type { FiltroPedidos } from "@/lib/types";
 
-export function TelaPedidos() {
-  const [filtro, setFiltro] = useState<FiltroPedidos>({ page: 1 });
+export function TelaPedidos({ filtroInicial = { page: 1 } }: { filtroInicial?: FiltroPedidos }) {
+  const [filtro, setFiltro] = useState<FiltroPedidos>(filtroInicial);
   const [novoAberto, setNovoAberto] = useState(false);
   const periodoInvalido = !!filtro.dataInicio && !!filtro.dataFim && filtro.dataInicio > filtro.dataFim;
   const { pagina, carregando, erro } = usePedidos(filtro, periodoInvalido);
-  const { clientes, erro: erroClientes } = useClientes();
 
   const itens = pagina?.itens ?? [];
 
-  function alterar(parcial: Partial<FiltroPedidos>) {
-    setFiltro((f) => ({ ...f, ...parcial, page: 1 }));
+  // O filtro vai para o endereço: voltar de um pedido ou recarregar mantém a mesma consulta.
+  function aplicar(novo: FiltroPedidos) {
+    setFiltro(novo);
+    window.history.replaceState(null, "", enderecoDoFiltro(novo));
   }
+
+  const alterar = (parcial: Partial<FiltroPedidos>) => aplicar({ ...filtro, ...parcial, page: 1 });
 
   return (
     <div className="flex flex-col gap-6">
@@ -31,11 +34,9 @@ export function TelaPedidos() {
       </div>
       <FiltrosPedidos
         filtro={filtro}
-        clientes={clientes}
-        erroClientes={erro ? undefined : erroClientes}
         erroPeriodo={periodoInvalido ? "Data inicial maior que a data final." : undefined}
         aoMudar={alterar}
-        aoLimpar={() => setFiltro({ page: 1 })}
+        aoLimpar={() => aplicar({ page: 1 })}
       />
       <Estado
         carregando={carregando}
@@ -49,7 +50,7 @@ export function TelaPedidos() {
         </div>
       )}
       {!carregando && !erro && pagina && itens.length > 0 && (
-        <TabelaPedidos pagina={pagina} aoMudarPagina={(page) => setFiltro((f) => ({ ...f, page }))} />
+        <TabelaPedidos pagina={pagina} aoMudarPagina={(page) => aplicar({ ...filtro, page })} />
       )}
       <NovoPedidoModal aberto={novoAberto} aoFechar={() => setNovoAberto(false)} />
     </div>

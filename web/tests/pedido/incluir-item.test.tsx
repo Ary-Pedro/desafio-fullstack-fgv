@@ -7,6 +7,7 @@ import {
   chamadas,
   corpoDa,
   mockFetch,
+  pagina,
   pedidoBase,
   problema,
   renderizar,
@@ -154,7 +155,7 @@ describe("Incluir item", () => {
   });
 
   it("sem produtos cadastrados mostra o aviso na seção de produtos", async () => {
-    mockFetch((url) => (url.endsWith("/api/produtos") ? resposta([]) : resposta(pedidoBase())));
+    mockFetch((url) => (url.includes("/api/produtos?") ? resposta(pagina([])) : resposta(pedidoBase())));
     renderizar(<TelaEditarPedido codPedido={7} />);
     expect(await screen.findByText("Nenhum produto cadastrado.")).toBeInTheDocument();
   });

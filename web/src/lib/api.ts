@@ -1,4 +1,4 @@
-import type { Cliente, FiltroPedidos, Pagina, Pedido, PedidoResumo, Produto } from "./types";
+import type { Cliente, ConsultaPaginada, FiltroPedidos, Pagina, Pedido, PedidoResumo, Produto } from "./types";
 
 const URL_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5080";
 
@@ -42,22 +42,30 @@ async function requisitar<T>(caminho: string, init?: RequestInit): Promise<T> {
 
 const enviar = (metodo: string, corpo: unknown) => ({ method: metodo, body: JSON.stringify(corpo) });
 
+// Só os parâmetros preenchidos entram no endereço.
+function consulta(parametros: object) {
+  const preenchidos = Object.entries(parametros)
+    .filter(([, valor]) => valor !== undefined && valor !== "")
+    .map(([chave, valor]) => [chave, String(valor)]);
+  return new URLSearchParams(preenchidos).toString();
+}
+
 export const api = {
-  listarClientes: (signal?: AbortSignal) => requisitar<Cliente[]>("/api/clientes", { signal }),
+  listarClientes: (parametros: ConsultaPaginada, signal?: AbortSignal) =>
+    requisitar<Pagina<Cliente>>(`/api/clientes?${consulta(parametros)}`, { signal }),
+  obterCliente: (id: number, signal?: AbortSignal) => requisitar<Cliente>(`/api/clientes/${id}`, { signal }),
   criarCliente: (dados: { cnpj: string; nome: string; email: string }) =>
     requisitar<Cliente>("/api/clientes", enviar("POST", dados)),
 
-  listarProdutos: (signal?: AbortSignal) => requisitar<Produto[]>("/api/produtos", { signal }),
+  listarProdutos: (parametros: ConsultaPaginada, signal?: AbortSignal) =>
+    requisitar<Pagina<Produto>>(`/api/produtos?${consulta(parametros)}`, { signal }),
+  darEntrada: (codProduto: number, quantidade: number) =>
+    requisitar<Produto>(`/api/produtos/${codProduto}/estoque`, enviar("POST", { quantidade })),
   criarProduto: (dados: { nome: string; preco: number; estoque: number }) =>
     requisitar<Produto>("/api/produtos", enviar("POST", dados)),
 
-  listarPedidos: (filtro: FiltroPedidos, signal?: AbortSignal) => {
-    const params = new URLSearchParams();
-    Object.entries(filtro).forEach(([chave, valor]) => {
-      if (valor !== undefined && valor !== "") params.set(chave, String(valor));
-    });
-    return requisitar<Pagina<PedidoResumo>>(`/api/pedidos?${params}`, { signal });
-  },
+  listarPedidos: (filtro: FiltroPedidos, signal?: AbortSignal) =>
+    requisitar<Pagina<PedidoResumo>>(`/api/pedidos?${consulta(filtro)}`, { signal }),
   obterPedido: (id: number, signal?: AbortSignal) => requisitar<Pedido>(`/api/pedidos/${id}`, { signal }),
   criarPedido: (cnpj: string) => requisitar<Pedido>("/api/pedidos", enviar("POST", { cnpj })),
 

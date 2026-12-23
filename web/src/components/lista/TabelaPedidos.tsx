@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/Button";
+import { Paginacao } from "@/components/ui/Paginacao";
 import { formatarData, formatarMoeda, mascaraCnpj } from "@/lib/masks";
 import type { Pagina, PedidoResumo } from "@/lib/types";
 
@@ -8,18 +8,17 @@ type Props = { pagina: Pagina<PedidoResumo>; aoMudarPagina: (page: number) => vo
 
 export function TabelaPedidos({ pagina, aoMudarPagina }: Props) {
   const router = useRouter();
-  const totalPaginas = Math.max(1, Math.ceil(pagina.total / pagina.pageSize));
   return (
     <div className="flex flex-col gap-4">
       <div className="overflow-x-auto rounded-lg border border-borda bg-cartao">
         <table className="w-full text-sm">
           <thead className="bg-fundo text-left text-texto-secundario">
             <tr>
-              <th className="px-4 py-3 font-medium">Pedido</th>
-              <th className="px-4 py-3 font-medium">Cliente</th>
-              <th className="px-4 py-3 font-medium">CNPJ</th>
-              <th className="px-4 py-3 font-medium">Data</th>
-              <th className="px-4 py-3 text-right font-medium">Valor</th>
+              <th scope="col" className="px-4 py-3 font-medium">Pedido</th>
+              <th scope="col" className="px-4 py-3 font-medium">Cliente</th>
+              <th scope="col" className="px-4 py-3 font-medium">CNPJ</th>
+              <th scope="col" className="px-4 py-3 font-medium">Data</th>
+              <th scope="col" className="px-4 py-3 text-right font-medium">Valor</th>
             </tr>
           </thead>
           <tbody>
@@ -48,19 +47,7 @@ export function TabelaPedidos({ pagina, aoMudarPagina }: Props) {
           </tbody>
         </table>
       </div>
-      <nav aria-label="Paginação" className="flex flex-wrap items-center justify-between gap-3 text-sm text-texto-secundario">
-        <span className="tabular-nums">
-          Página {pagina.page} de {totalPaginas} · {pagina.total} {pagina.total === 1 ? "pedido" : "pedidos"}
-        </span>
-        <div className="flex gap-2">
-          <Button variante="secondary" disabled={pagina.page <= 1} onClick={() => aoMudarPagina(pagina.page - 1)}>
-            Anterior
-          </Button>
-          <Button variante="secondary" disabled={pagina.page >= totalPaginas} onClick={() => aoMudarPagina(pagina.page + 1)}>
-            Próxima
-          </Button>
-        </div>
-      </nav>
+      <Paginacao pagina={pagina} singular="pedido" plural="pedidos" aoMudar={aoMudarPagina} />
     </div>
   );
 }

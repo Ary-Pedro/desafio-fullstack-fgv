@@ -4,4 +4,5 @@ export type PedidoResumo = { codPedido: number; nomeCliente: string; cnpj: strin
 export type Item = { codProduto: number; nomeProduto: string; quantidade: number; precoUnitario: number; subtotal: number; estoque: number };
 export type Pedido = { codPedido: number; cliente: Cliente; dataPedido: string; valorTotal: number; itens: Item[] };
 export type Pagina<T> = { itens: T[]; total: number; page: number; pageSize: number };
+export type ConsultaPaginada = { busca: string; page: number; pageSize: number };
 export type FiltroPedidos = { dataInicio?: string; dataFim?: string; codCliente?: number; page?: number };
