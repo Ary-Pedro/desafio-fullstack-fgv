@@ -24,6 +24,15 @@ vi.mock("next/font/google", () => ({ Google_Sans_Flex: () => ({ variable: "--fon
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
+describe("Configuração do Next", () => {
+  it("publicar na Vercel sem o endereço da API interrompe o build", async () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "");
+    await expect(import("../../next.config")).rejects.toThrow("Defina NEXT_PUBLIC_API_URL");
+    vi.unstubAllEnvs();
+  });
+});
+
 describe("Página inicial: pedidos", () => {
   it("abre a lista de pedidos com os pedidos do servidor", async () => {
     mockFetch(() => resposta(paginaDe([resumoPedido])));

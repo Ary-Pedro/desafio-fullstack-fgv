@@ -10,7 +10,7 @@ Para ver a versão de produção na própria máquina, use `npm --prefix web run
 
 ## Publicar
 
-Na hospedagem do front, a pasta do projeto é `web` e a variável `NEXT_PUBLIC_API_URL` leva o endereço HTTPS da API. Ela é lida no build, então mudar o valor pede um novo deploy. Na Vercel, o site sai marcado para não aparecer em buscadores.
+Na hospedagem do front, a pasta do projeto é `web` e a variável `NEXT_PUBLIC_API_URL` leva o endereço HTTPS da API. Ela é lida no build, então mudar o valor pede um novo deploy. Na Vercel, o build para com um erro se ela faltar, e o site sai marcado para não aparecer em buscadores.
 
 Para hospedagens que sobem contêiner há o [Dockerfile](Dockerfile), que usa a porta 3000 e recebe `NEXT_PUBLIC_API_URL` como argumento de build.
 
