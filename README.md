@@ -2,19 +2,34 @@
 
 [![CI](https://github.com/Ary-Pedro/desafio-fullstack-fgv/actions/workflows/ci.yml/badge.svg)](https://github.com/Ary-Pedro/desafio-fullstack-fgv/actions/workflows/ci.yml)
 
-Aplicação para uma empresa registrar clientes e produtos, abrir pedidos e controlar o estoque. É um projeto de candidatura, não um sistema oficial da FGV Conhecimento. O pedido original está em [ENUNCIADO.md](ENUNCIADO.md).
+Aplicação para uma empresa registrar clientes e produtos, abrir pedidos e controlar o estoque. É um projeto de candidatura, não um sistema oficial da FGV Conhecimento. O enunciado está em [ENUNCIADO.md](ENUNCIADO.md).
 
 ## Como rodar
 
-O projeto tem duas partes que ficam no ar ao mesmo tempo: a **API** (pasta `api`) e o **front** (pasta `web`). Suba a API primeiro.
+O projeto tem duas partes que ficam no ar ao mesmo tempo: a **API** (pasta `api`) e o **front** (pasta `web`). Escolha um dos dois jeitos de subir:
 
-### O que instalar
+- **[Com Docker](#com-docker):** um comando sobe o banco, a API e o front.
+- **[Sem Docker](#sem-docker-o-que-instalar):** pelo Visual Studio ou pelo terminal. É o melhor para programar, porque as mudanças no código aparecem na hora.
+
+### Com Docker
+
+Instale o [Docker Desktop](https://www.docker.com/products/docker-desktop/) e deixe-o aberto. Não é preciso ter .NET, Node.js nem SQL Server. [Baixe o projeto](#1-baixar-e-entrar-na-pasta-raiz) e, na pasta raiz, rode:
+
+```
+docker compose up --build
+```
+
+A primeira vez leva alguns minutos, porque baixa as imagens oficiais do SQL Server, do ASP.NET e do Node.js e cria o banco. Tudo está pronto quando `http://localhost:5080/swagger` abrir. Depois, abra `http://localhost:3000` e siga para os [fluxos principais](#4-percorrer-os-fluxos-principais).
+
+Para parar, aperte **Ctrl+C**. Os dados continuam guardados. Para apagar também os dados, rode `docker compose down -v`.
+
+### Sem Docker: o que instalar
 
 - **Visual Studio 2026** com a carga de trabalho "ASP.NET e desenvolvimento Web". Ela traz o SDK do .NET 10 e o SQL Server LocalDB (confira se o componente "SQL Server Express LocalDB" está marcado). O Visual Studio 2022 não compila .NET 10.
 - **Node.js 24**, para o front.
 - **Git**, para baixar o projeto.
 
-O LocalDB só existe no Windows. Não é preciso criar banco nem rodar script: a API faz isso na primeira execução.
+O LocalDB só existe no Windows; em outro sistema, use o Docker. Não é preciso criar banco nem rodar script: a API faz isso na primeira execução.
 
 ### 1. Baixar e entrar na pasta raiz
 
@@ -26,6 +41,8 @@ cd desafio-fullstack-fgv
 **Todos os comandos deste arquivo são executados nesta pasta**, a que contém `api`, `web` e este `README.md`. Não entre em `api` nem em `web`.
 
 ### 2. Subir a API
+
+Ela vem antes do front, que depende dela.
 
 **Pelo Visual Studio:**
 
@@ -88,8 +105,8 @@ Vale experimentar também o que o sistema recusa: CNPJ repetido ou inválido, e 
 | Sintoma | O que fazer |
 |---|---|
 | A tela mostra erro ao carregar ou salvar | Confira se a API continua no ar em `http://localhost:5080/swagger` |
-| "Address already in use" | Já há uma cópia rodando na porta 5080 ou 3000: feche-a |
-| Erro de conexão com o banco | Rode `sqllocaldb start MSSQLLocalDB` e suba a API de novo |
+| "Address already in use" ou "port is already allocated" | Já há uma cópia rodando na porta 5080 ou 3000: feche-a |
+| Erro de conexão com o banco, sem Docker | Rode `sqllocaldb start MSSQLLocalDB` e suba a API de novo |
 | Primeira resposta lenta | Normal: o LocalDB se desliga quando fica parado |
 
 Para mudar a configuração (outro SQL Server, outro endereço da API), veja o [README da API](api/README.md) e o [README do front](web/README.md).
@@ -120,6 +137,21 @@ npm --prefix web run test:cobertura
 ```
 
 A cada push, o GitHub Actions roda o build, o lint e todos os testes ([ci.yml](.github/workflows/ci.yml)). O resultado aparece na aba **Actions** do repositório.
+
+## Ambientes
+
+O mesmo código roda em três ambientes. Só a configuração muda:
+
+| | Desenvolvimento | Testes | Produção |
+|---|---|---|---|
+| Para que serve | Programar na própria máquina | Conferir o sistema automaticamente, na máquina e no GitHub Actions | Publicar em uma hospedagem |
+| Banco | `Vendas`, criado pela API no LocalDB ou no SQL Server do Docker | `VendasTeste_*` e `VendasE2E`, usados só pelos testes | SQL Server da hospedagem, criado antes com [schema.sql](api/db/schema.sql) |
+| Configuração | `appsettings.Development.json` e, com Docker, o [compose.yaml](compose.yaml) | A de desenvolvimento, com o banco trocado | Variáveis de ambiente |
+| Front | Servidor de desenvolvimento ou, com Docker, build de produção | Build de produção no GitHub Actions | Build de produção |
+
+O Visual Studio, o `dotnet run` e o `docker compose` já escolhem desenvolvimento. Sem essa escolha, feita pela variável `ASPNETCORE_ENVIRONMENT`, a API assume produção, que é a opção mais fechada.
+
+Para publicar, veja o [README da API](api/README.md#publicar) e o [README do front](web/README.md#publicar).
 
 ## Como o projeto está montado
 

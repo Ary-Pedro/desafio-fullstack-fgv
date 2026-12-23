@@ -59,9 +59,9 @@ Além disso, o sistema precisa tratar erros e exceções de forma clara para o u
 
 ```mermaid
 flowchart TD
-    Cliente --- Pedido
-    Pedido --- ItensPedido
-    Produto --- ItensPedido
+    Cliente -->|1 para muitos| Pedido
+    Pedido -->|1 para muitos| ItensPedido
+    Produto -->|1 para muitos| ItensPedido
 ```
 
 ### Criação de tabelas e modelagem

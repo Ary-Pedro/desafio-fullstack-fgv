@@ -13,11 +13,21 @@ flowchart TD
     E --> F[lib/api.ts: chamadas à API]
 ```
 
-As telas são cinco: lista de pedidos, detalhe, itens do pedido, cadastro de cliente e cadastro de produto. O estado fica em hooks próprios, sem biblioteca de estado, e os componentes são escritos no projeto, porque o enunciado pede componentes reutilizáveis. Os formulários usam React Hook Form com Zod, e os avisos, `sonner`.
+São as cinco telas do enunciado, cada uma com a sua rota:
+
+| Tela | Rota |
+|---|---|
+| Pedidos: lista, filtros e o modal de novo pedido | `/` |
+| Detalhe do pedido | `/pedidos/{id}` |
+| Itens do pedido: incluir, alterar e remover | `/pedidos/{id}/editar` |
+| Cadastro de cliente | `/clientes/novo` |
+| Cadastro de produto, com a lista e a entrada de estoque | `/produtos/novo` |
+
+O estado fica em hooks próprios, sem biblioteca de estado, e os componentes são escritos no projeto, porque o enunciado pede componentes reutilizáveis. Os formulários usam React Hook Form com Zod, e os avisos, `sonner`.
 
 ## Uso
 
-Na edição do pedido, a quantidade e o preço são salvos ao sair do campo ou com Enter. Subtotal, total e estoque sempre vêm da API. O campo de quantidade só aceita números dentro do disponível, e a API valida de novo.
+Na edição do pedido, a quantidade e o preço são salvos ao sair do campo ou com Enter. As alterações vão para a API uma por vez, em fila, e o que a pessoa digita durante um envio não se perde. Subtotal, total e estoque sempre vêm da API. O campo de quantidade só aceita números dentro do disponível, e a API valida de novo.
 
 ## Busca
 
@@ -29,7 +39,7 @@ A meta é WCAG 2.2 nível AA: tudo funciona pelo teclado, há um atalho para pul
 
 ## Testes
 
-Os testes de componente conferem o que a pessoa vê e o que é enviado à API, com o `fetch` substituído. Os de ponta a ponta usam o front, a API e o banco de verdade. Todo defeito corrigido ganhou um cenário em `e2e/testes/interface/regressoes.spec.ts`.
+Os testes de componente conferem o que a pessoa vê e o que é enviado à API, com o `fetch` substituído. Os de ponta a ponta usam o front, a API e o banco de verdade. Os defeitos de tela corrigidos têm cenários em `e2e/testes/interface/regressoes.spec.ts` ou nos testes de componente. Na pipeline, os testes de ponta a ponta usam o build de produção.
 
 ## Visual
 

@@ -1,24 +1,34 @@
 # API
 
-Como rodar a API. Os comandos são executados na pasta raiz do projeto; o passo a passo completo está no [README principal](../README.md). O desenho dela está em [ARQUITETURA.md](ARQUITETURA.md).
+Rotas, banco, publicação e testes da API. Para rodar o projeto, siga o [README principal](../README.md). O motivo de cada escolha está na [arquitetura da API](ARQUITETURA.md).
 
-## Pelo Visual Studio
+## Rotas
 
-Abra o arquivo `api/Vendas.slnx` (o arquivo, não a pasta), escolha o perfil `http` e aperte F5. É preciso o Visual Studio 2026: o 2022 não compila .NET 10.
+| Rota | O que faz |
+|---|---|
+| `GET /api/clientes` | Lista os clientes, com busca por nome ou CNPJ |
+| `POST /api/clientes` | Cadastra um cliente |
+| `GET /api/clientes/{id}` | Mostra um cliente |
+| `GET /api/produtos` | Lista os produtos com o estoque atual, com busca por nome |
+| `POST /api/produtos` | Cadastra um produto |
+| `POST /api/produtos/{id}/estoque` | Dá entrada de unidades no estoque |
+| `GET /api/pedidos` | Lista os pedidos, com filtro por período e cliente |
+| `POST /api/pedidos` | Abre um pedido pelo CNPJ do cliente |
+| `GET /api/pedidos/{id}` | Mostra um pedido com os itens e o total |
+| `POST /api/pedidos/{id}/itens` | Inclui um item e baixa o estoque |
+| `PUT /api/pedidos/{id}/itens/{codProduto}` | Altera a quantidade ou o preço de um item |
+| `DELETE /api/pedidos/{id}/itens/{codProduto}` | Remove um item e devolve a quantidade ao estoque |
+| `POST /api/relatorios/vendas-diarias` | Gera o resumo de vendas de um período |
+| `GET /api/relatorios/vendas-diarias` | Consulta o resumo já gerado |
+| `GET /health` | Informa se a API está no ar |
 
-## Pelo terminal
-
-```
-dotnet run --project api/Vendas.Api
-```
-
-A API responde em `http://localhost:5080`, e o Swagger, em `/swagger`, permite testar cada rota. O visual dele fica em `Vendas.Api/wwwroot/swagger-ui/tema.css`.
+Os campos e as respostas de cada rota estão no Swagger, em `/swagger`, que fica ligado em todos os ambientes. O visual dele fica em `Vendas.Api/wwwroot/swagger-ui/tema.css`.
 
 ## Banco de dados
 
-Em desenvolvimento, o banco `Vendas` é criado no LocalDB na primeira execução, a partir de `db/schema.sql`. O LocalDB se desliga quando fica ocioso, então a primeira requisição depois de um tempo parado pode demorar alguns segundos.
+As tabelas estão em `db/schema.sql`. Em desenvolvimento, a API cria o banco e roda esse script sozinha.
 
-Para usar outro SQL Server, defina `ConnectionStrings__Vendas`. Para criar o banco à mão, rode o script e defina `Banco__CriarAoIniciar=false`.
+Para usar outro SQL Server, defina a variável `ConnectionStrings__Vendas`. Para criar o banco à mão, rode o script e defina `Banco__CriarAoIniciar=false`.
 
 ## Publicar
 
@@ -26,9 +36,8 @@ Fora do desenvolvimento, a API não cria o banco: rode `db/schema.sql` no SQL Se
 
 | Variável | Para quê |
 |---|---|
-| `ConnectionStrings__Vendas` | Conexão com o SQL Server |
-| `Cors__Origem` | Endereço do front, sem barra no final |
-| `Swagger__Habilitado` | `true` para publicar também o Swagger |
+| `ConnectionStrings__Vendas` | Conexão com o SQL Server (obrigatória) |
+| `Cors__Origem` | Endereço do front, sem barra no final (obrigatória) |
 
 Para hospedagens que sobem contêiner há o [Dockerfile](Dockerfile), que usa a porta 8080 e tem a pasta `api` como contexto. A API não tem login: quem souber o endereço consegue gravar dados.
 
