@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
-using Swashbuckle.AspNetCore.SwaggerUI;
+using Vendas.Api.Documentacao;
 using Vendas.Api.Data;
 using Vendas.Api.Errors;
 using Vendas.Api.Repositories;
@@ -23,7 +23,7 @@ builder.Services.AddControllers().ConfigureApiBehaviorOptions(o => o.InvalidMode
         .CreateValidationProblemDetails(contexto.HttpContext, contexto.ModelState);
     return new BadRequestObjectResult(problema);
 });
-builder.Services.AddOpenApi();
+builder.Services.AddDocumentacaoApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ErrosHandler>();
 builder.Services.AddHttpLogging(o => o.LoggingFields = HttpLoggingFields.RequestMethod
@@ -57,12 +57,14 @@ app.UseHttpLogging();
 app.UseCors();
 
 if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "v1"));
-}
+    app.UsarSwagger();
 
-app.MapGet("/health", () => Results.Ok());
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
+    .WithTags("Saúde")
+    .WithSummary("Conferir se a API está no ar");
 app.MapControllers();
 
 app.Run();
+
+// Expõe o ponto de entrada para o WebApplicationFactory dos testes de integração.
+public partial class Program { }

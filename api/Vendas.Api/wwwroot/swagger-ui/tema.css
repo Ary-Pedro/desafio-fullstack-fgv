@@ -1,0 +1,67 @@
+/* Visual do Swagger com as mesmas cores e fonte do front (web/src/app/globals.css). */
+@import url("https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap");
+
+body { margin: 0; background: #f8f9fa; }
+
+.swagger-ui,
+.swagger-ui .opblock-tag,
+.swagger-ui .info .title,
+.swagger-ui .opblock .opblock-summary-description,
+.swagger-ui .opblock .opblock-section-header h4,
+.swagger-ui .btn,
+.swagger-ui select,
+.swagger-ui table thead tr th,
+.swagger-ui .response-col_status {
+  font-family: "Google Sans Flex", ui-sans-serif, system-ui, sans-serif;
+  color: #212529;
+}
+
+/* Cabeçalho: azul-marinho com a logo e o filete turquesa. */
+.swagger-ui .topbar { background: #002d4d; padding: 14px 0; }
+.swagger-ui .topbar .link { display: flex; align-items: center; gap: 16px; flex: 0 0 auto; }
+.swagger-ui .topbar .link svg { display: none; }
+.swagger-ui .topbar .link::before { content: ""; flex-shrink: 0; width: 220px; height: 28px; background: url("logo-fgv-conhecimento.png") left center / contain no-repeat; }
+.swagger-ui .topbar .link::after { content: "Sistema de Vendas · API"; border-left: 1px solid #01bfbf; padding-left: 16px; color: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.swagger-ui .topbar .download-url-wrapper { visibility: hidden; }
+
+.swagger-ui .info { margin: 32px 0 16px; }
+.swagger-ui .info .title { font-size: 24px; font-weight: 600; }
+.swagger-ui .scheme-container { display: none; }
+
+/* Conteúdo em cartões com borda fina, como nas telas. */
+.swagger-ui .opblock-tag { border-bottom: 1px solid #ced4da; }
+.swagger-ui .opblock,
+.swagger-ui section.models { background: #fff; border: 1px solid #ced4da; border-radius: 8px; box-shadow: none; }
+.swagger-ui .opblock .opblock-summary { border-color: #ced4da; }
+.swagger-ui .opblock .opblock-section-header { background: #f8f9fa; box-shadow: none; }
+
+.swagger-ui .opblock .opblock-summary-method { border-radius: 8px; text-shadow: none; }
+.swagger-ui .opblock.opblock-get { background: #fff; border-color: #ced4da; }
+.swagger-ui .opblock.opblock-get .opblock-summary { border-color: #ced4da; }
+.swagger-ui .opblock.opblock-get .opblock-summary-method { background: #0c63aa; }
+.swagger-ui .opblock.opblock-get .tab-header .tab-item.active h4 span::after { background: #0c63aa; }
+.swagger-ui .opblock.opblock-post { background: #fff; border-color: #ced4da; }
+.swagger-ui .opblock.opblock-post .opblock-summary { border-color: #ced4da; }
+.swagger-ui .opblock.opblock-post .opblock-summary-method { background: #002d4d; }
+.swagger-ui .opblock.opblock-post .tab-header .tab-item.active h4 span::after { background: #002d4d; }
+.swagger-ui .opblock.opblock-put { background: #fff; border-color: #ced4da; }
+.swagger-ui .opblock.opblock-put .opblock-summary { border-color: #ced4da; }
+.swagger-ui .opblock.opblock-put .opblock-summary-method { background: #0b3f69; }
+.swagger-ui .opblock.opblock-put .tab-header .tab-item.active h4 span::after { background: #0b3f69; }
+.swagger-ui .opblock.opblock-delete { background: #fff; border-color: #ced4da; }
+.swagger-ui .opblock.opblock-delete .opblock-summary { border-color: #ced4da; }
+.swagger-ui .opblock.opblock-delete .opblock-summary-method { background: #b91c1c; }
+.swagger-ui .opblock.opblock-delete .tab-header .tab-item.active h4 span::after { background: #b91c1c; }
+.swagger-ui .tab li button.tablinks,
+.swagger-ui a { color: #0c63aa; }
+
+.swagger-ui .btn { border-radius: 8px; box-shadow: none; }
+.swagger-ui .btn.execute { background: #002d4d; border-color: #002d4d; color: #fff; }
+.swagger-ui .btn.execute:hover { background: #0b3f69; }
+.swagger-ui .btn.try-out__btn { border-color: #002d4d; color: #002d4d; }
+.swagger-ui .btn.cancel { border-color: #b91c1c; color: #b91c1c; }
+
+.swagger-ui :focus-visible { outline: 2px solid #0c63aa; outline-offset: 2px; }
+
+/* Só o tema claro do sistema. */
+.swagger-ui .topbar .dark-mode-toggle { display: none; }
