@@ -59,10 +59,11 @@ public abstract class BancoFixture(string marca) : IAsyncLifetime
     {
         Http?.Dispose();
         Factory?.Dispose();
-        SqlConnection.ClearAllPools();
 
         if (!_nome.StartsWith(Prefixo, StringComparison.Ordinal))
             throw new InvalidOperationException("Recusa apagar banco fora do prefixo de teste.");
+        // SINGLE_USER encerra só as conexões deste banco.
+        // Encerrar todas (ClearAllPools) atrapalharia os testes que ainda estão rodando.
         await using var master = new SqlConnection(_masterCs);
         await master.ExecuteAsync("""
             IF DB_ID(@Nome) IS NOT NULL
@@ -73,7 +74,7 @@ public abstract class BancoFixture(string marca) : IAsyncLifetime
             """, new { Nome = _nome });
     }
 
-    // Consulta ou comando direto no banco de teste, para preparar datas e conferir o efeito real.
+    // Acesso direto ao banco de teste, para preparar datas e conferir o que foi gravado.
     public async Task<T> ConsultarAsync<T>(string sql, object? parametros = null)
     {
         await using var conexao = new SqlConnection(ConnectionString);
