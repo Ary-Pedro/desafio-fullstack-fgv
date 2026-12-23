@@ -60,9 +60,8 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors();
 
-// Em produção, o Swagger só aparece se Swagger:Habilitado estiver ligado.
-if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Habilitado"))
-    app.UsarSwagger();
+// Ligado em todos os ambientes, para qualquer pessoa testar as rotas pelo navegador.
+app.UsarSwagger();
 
 // Informa só se a API está no ar, sem consultar o banco. Os testes E2E esperam esta resposta para começar.
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
