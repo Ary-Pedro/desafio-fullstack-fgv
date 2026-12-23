@@ -1,0 +1,8 @@
+{
+  "clienteJoao": {
+    "cnpj": "11222333000181",
+    "nome": "Loja do João",
+    "email": "compras@loja-joao.com.br"
+  },
+  "cnpjNaoCadastrado": "12ABC34501DE35"
+}
