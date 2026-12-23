@@ -8,9 +8,9 @@ export default defineConfig({
   globalSetup: "./e2e/support/global-setup.ts",
   fullyParallel: false,
   workers: 3,
-  // O servidor de desenvolvimento compila cada tela no primeiro acesso, o que pode passar de 30 s numa máquina fria.
+  // Localmente, cada tela é compilada no primeiro acesso, o que pode passar dos 30 segundos padrão.
   timeout: 60_000,
-  // No CI, o teste que falha é repetido uma vez; localmente, nenhuma.
+  // Na pipeline, o teste que falha é repetido uma vez. Localmente, não.
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
@@ -35,7 +35,8 @@ export default defineConfig({
       },
     },
     {
-      command: "npm run dev -- --port 3000",
+      // Na pipeline, testa o build que acabou de ser gerado. Localmente, usa o servidor de desenvolvimento.
+      command: `npm run ${process.env.CI ? "start" : "dev"} -- --port 3000`,
       cwd: __dirname,
       url: WEB,
       reuseExistingServer: false,
