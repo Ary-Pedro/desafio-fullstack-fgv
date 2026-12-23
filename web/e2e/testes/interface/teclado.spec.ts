@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { cnpjNovo, criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, linhaDoItem, linhaDoProduto } from "../../support";
+import { cnpjNovo, criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, linhaDoItem, linhaDoProduto, procurarProduto } from "../../support";
 
 // Teclado: as telas se usam só com Tab, Enter, Espaço e Esc.
 
@@ -30,6 +30,7 @@ test.describe("Teclado", () => {
     const pedido = await criarPedidoApi(request, cliente.cnpj);
     await criarProdutoApi(request, "Caneta Teclado", 4, 10);
     await page.goto(`/pedidos/${pedido.codPedido}/editar`);
+    await procurarProduto(page, "Caneta Teclado");
     const campo = linhaDoProduto(page, "Caneta Teclado").getByLabel("Quantidade de Caneta Teclado", { exact: true });
     await campo.fill("2");
     await campo.press("Enter");
@@ -62,6 +63,9 @@ test.describe("Teclado", () => {
     const busca = page.getByRole("combobox", { name: "Buscar em Cliente" });
     await expect(busca).toBeFocused();
     await busca.pressSequentially(cliente.nome);
+    // Enter só escolhe depois que a busca volta da API.
+    await expect(page.getByRole("option", { name: cliente.nome })).toBeVisible();
+    await expect(page.getByRole("option")).toHaveCount(1);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: new RegExp(cliente.nome) })).toBeVisible();
     await expect(busca).toBeHidden();

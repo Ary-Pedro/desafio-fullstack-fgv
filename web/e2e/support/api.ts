@@ -52,8 +52,8 @@ export function incluirItemApi(
 }
 
 export async function pedidoDoClienteApi(request: APIRequestContext, cnpj: string): Promise<number> {
-  const clientes = (await (await request.get(`${API}/api/clientes`)).json()) as Cliente[];
-  const cliente = clientes.find((c) => c.cnpj === cnpj);
+  const clientes = await (await request.get(`${API}/api/clientes?busca=${encodeURIComponent(cnpj)}`)).json();
+  const cliente = (clientes.itens as Cliente[])[0];
   expect(cliente, `cliente ${cnpj} cadastrado`).toBeDefined();
   const pagina = await (await request.get(`${API}/api/pedidos?codCliente=${cliente!.codCliente}`)).json();
   expect(pagina.itens.length, "pedido do cliente").toBeGreaterThan(0);
@@ -63,4 +63,10 @@ export async function pedidoDoClienteApi(request: APIRequestContext, cnpj: strin
 /** Pedido vazio de um cliente novo. */
 export async function criarPedidoNovo(request: APIRequestContext): Promise<Pedido> {
   return criarPedidoApi(request, (await criarClienteApi(request)).cnpj);
+}
+
+/** Estoque atual, procurando o produto pelo nome. */
+export async function estoqueApi(request: APIRequestContext, produto: Produto): Promise<number | undefined> {
+  const pagina = await (await request.get(`${API}/api/produtos?pageSize=100&busca=${encodeURIComponent(produto.nome)}`)).json();
+  return (pagina.itens as Produto[]).find((p) => p.codProduto === produto.codProduto)?.estoque;
 }

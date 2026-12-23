@@ -1,4 +1,4 @@
-import { type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { pedidoDoClienteApi } from "./api";
 
 // Passos repetidos nas telas. As verificações principais ficam nos testes.
@@ -50,8 +50,15 @@ export function linhaDoItem(page: Page, nome: string): Locator {
     .filter({ has: page.getByLabel(`Quantidade de ${nome}`, { exact: true }) });
 }
 
+/** Procura o produto na tela de edição: a lista vem em páginas. */
+export async function procurarProduto(page: Page, nome: string) {
+  await regiaoProdutos(page).getByRole("searchbox", { name: "Buscar produto" }).fill(nome);
+  await expect(linhaDoProduto(page, nome)).toBeVisible();
+}
+
 /** Inclui pela linha do produto na lista de produtos da tela de edição. */
 export async function incluirProduto(page: Page, nome: string, quantidade: string) {
+  await procurarProduto(page, nome);
   const linha = linhaDoProduto(page, nome);
   await linha.getByLabel(`Quantidade de ${nome}`, { exact: true }).fill(quantidade);
   await linha.getByRole("button", { name: "Adicionar" }).click();

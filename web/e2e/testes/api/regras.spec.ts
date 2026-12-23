@@ -5,6 +5,7 @@ import {
   criarClienteApi,
   criarPedidoApi,
   criarProdutoApi,
+  estoqueApi,
   incluirItemApi,
   sqlE2E,
 } from "../../support";
@@ -23,8 +24,7 @@ test.describe("Regras pela API", () => {
     expect([a.status(), b.status()].sort()).toEqual([201, 409]);
     const perdedor = a.status() === 409 ? a : b;
     expect((await perdedor.json()).detail).toMatch(/^Estoque insuficiente para /);
-    const produtos = (await (await request.get(`${API}/api/produtos`)).json()) as { codProduto: number; estoque: number }[];
-    expect(produtos.find((p) => p.codProduto === produto.codProduto)?.estoque).toBe(0);
+    expect(await estoqueApi(request, produto)).toBe(0);
   });
 
   test("duas inclusões simultâneas no mesmo pedido somam no total", async ({ request }) => {
@@ -52,8 +52,7 @@ test.describe("Regras pela API", () => {
     const segunda = await request.delete(url);
     expect(segunda.status()).toBe(404);
     expect((await segunda.json()).detail).toBe("Item não encontrado no pedido.");
-    const produtos = (await (await request.get(`${API}/api/produtos`)).json()) as { codProduto: number; estoque: number }[];
-    expect(produtos.find((p) => p.codProduto === produto.codProduto)?.estoque).toBe(5);
+    expect(await estoqueApi(request, produto)).toBe(5);
   });
 
   test("produto repetido no pedido é 409 com a mensagem da regra", async ({ request }) => {

@@ -8,6 +8,7 @@ import {
   cadastrarProdutoUI,
   incluirProduto,
   linhaDoProduto,
+  procurarProduto,
   mascararCnpj,
   regiaoItens,
   reais,
@@ -48,6 +49,7 @@ test("venda: cadastra, abre o pedido, inclui itens e confere o detalhe", async (
 
   await test.step("produto com estoque 0 aparece como sem estoque e sem Adicionar ativo", async () => {
     await page.goto(urlPedido);
+    await procurarProduto(page, TECLADO);
     const linha = linhaDoProduto(page, TECLADO);
     await expect(linha.getByText("Sem estoque")).toBeVisible();
     await expect(linha.getByRole("button", { name: "Adicionar" })).toBeDisabled();
@@ -56,6 +58,7 @@ test("venda: cadastra, abre o pedido, inclui itens e confere o detalhe", async (
 
   await test.step("incluir acima do estoque trava no máximo", async () => {
     await page.goto(urlPedido);
+    await procurarProduto(page, MONITOR);
     const campo = linhaDoProduto(page, MONITOR).getByLabel(`Quantidade de ${MONITOR}`, { exact: true });
     await campo.fill("6");
     await expect(campo).toHaveValue("5");

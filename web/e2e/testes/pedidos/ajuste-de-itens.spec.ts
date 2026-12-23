@@ -6,6 +6,7 @@ import {
   incluirItemApi,
   linhaDoItem,
   linhaDoProduto,
+  procurarProduto,
   regiaoItens,
   reais,
   totalDoPedido,
@@ -30,6 +31,7 @@ test("ajuste de itens: altera quantidade e preço, recusa e remove", async ({ pa
     await linha.getByRole("button", { name: "Salvar" }).click();
     await expect(page.getByText(`${MONITOR} atualizado.`)).toBeVisible();
     await expect(totalDoPedido(page)).toHaveText(reais(2699.7));
+    await procurarProduto(page, MONITOR);
     await expect(linhaDoProduto(page, MONITOR).getByText("2 em estoque")).toBeVisible();
   });
 
@@ -87,6 +89,7 @@ test("ajuste de itens: altera quantidade e preço, recusa e remove", async ({ pa
     await expect(page.getByText("Item removido.")).toBeVisible();
     await expect(regiaoItens(page).getByText("Nenhum item. Escolha um produto abaixo para incluir.")).toBeVisible();
     await expect(totalDoPedido(page)).toHaveText(reais(0));
+    await procurarProduto(page, MONITOR);
     await expect(linhaDoProduto(page, MONITOR).getByText("5 em estoque")).toBeVisible();
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { cnpjNovo, criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, linhaDoProduto } from "../../support";
+import { cnpjNovo, criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, linhaDoProduto, procurarProduto } from "../../support";
 
 // Largura 390 px (celular): sem rolagem horizontal da página e ações visíveis.
 test.use({ viewport: { width: 390, height: 844 } });
@@ -22,6 +22,7 @@ test.describe("Largura 390 px", () => {
     const pedido = await criarPedidoApi(request, cliente.cnpj);
     for (let i = 1; i <= 6; i++) await criarProdutoApi(request, `Produto Celular ${i}`, 10, 3);
     await page.goto(`/pedidos/${pedido.codPedido}/editar`);
+    await procurarProduto(page, "Produto Celular 6");
     await expect(linhaDoProduto(page, "Produto Celular 6").getByRole("button", { name: "Adicionar" })).toBeVisible();
     expect(await semRolagemHorizontal(page)).toBeLessThanOrEqual(0);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

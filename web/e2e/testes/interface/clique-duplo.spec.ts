@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, linhaDoItem, linhaDoProduto } from "../../support";
+import { criarClienteApi, criarPedidoApi, criarProdutoApi, incluirItemApi, linhaDoItem, linhaDoProduto, procurarProduto } from "../../support";
 
 // Clique duplo: uma ação gera uma única requisição.
 
@@ -13,6 +13,7 @@ test.describe("Clique duplo", () => {
       if (r.method() === "POST" && r.url().includes("/itens")) inclusoes.push(r.url());
     });
     await page.goto(`/pedidos/${pedido.codPedido}/editar`);
+    await procurarProduto(page, "Teclado Duplo");
     const linha = linhaDoProduto(page, "Teclado Duplo");
     await linha.getByLabel("Quantidade de Teclado Duplo", { exact: true }).fill("1");
     await linha.getByRole("button", { name: "Adicionar" }).dblclick();
@@ -36,6 +37,7 @@ test.describe("Clique duplo", () => {
     const dialogo = page.getByRole("dialog", { name: "Confirmar remoção" });
     await dialogo.getByRole("button", { name: "Remover item" }).dblclick();
     await expect(page.getByText("Item removido.")).toBeVisible();
+    await procurarProduto(page, "Mouse Duplo");
     await expect(linhaDoProduto(page, "Mouse Duplo").getByText("4 em estoque")).toBeVisible();
     expect(remocoes).toHaveLength(1);
   });

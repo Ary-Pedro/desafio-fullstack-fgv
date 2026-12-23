@@ -7,6 +7,7 @@ import {
   incluirProduto,
   linhaDoItem,
   linhaDoProduto,
+  procurarProduto,
   regiaoItens,
   reais,
   totalDoPedido,
@@ -24,6 +25,7 @@ test.describe("Itens do pedido, recusas e limites", () => {
       if (r.method() === "POST" && r.url().includes("/itens")) requisicoes.push(r.url());
     });
     await page.goto(`/pedidos/${pedido.codPedido}/editar`);
+    await procurarProduto(page, "Caneta Zero");
     const linha = linhaDoProduto(page, "Caneta Zero");
     await linha.getByLabel("Quantidade de Caneta Zero", { exact: true }).fill("0");
     await linha.getByRole("button", { name: "Adicionar" }).click();
@@ -49,6 +51,7 @@ test.describe("Itens do pedido, recusas e limites", () => {
     const pedido = await criarPedidoApi(request, cliente.cnpj);
     for (let i = 1; i <= 12; i++) await criarProdutoApi(request, `Produto Rolagem ${i}`, 10, 3);
     await page.goto(`/pedidos/${pedido.codPedido}/editar`);
+    await procurarProduto(page, "Produto Rolagem 12");
     await expect(linhaDoProduto(page, "Produto Rolagem 12")).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(page.getByText("Total do pedido")).toBeInViewport();

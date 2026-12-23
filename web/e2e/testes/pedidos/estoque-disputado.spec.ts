@@ -7,6 +7,7 @@ import {
   incluirProduto,
   linhaDoItem,
   linhaDoProduto,
+  procurarProduto,
   regiaoItens,
 } from "../../support";
 
@@ -21,6 +22,7 @@ test.describe("Estoque disputado", () => {
     await criarProdutoApi(request, "Mouse Disputado", 50, 1);
 
     await page.goto(`/pedidos/${pedidoA.codPedido}/editar`);
+    await procurarProduto(page, "Mouse Disputado");
     await expect(linhaDoProduto(page, "Mouse Disputado").getByText("1 em estoque")).toBeVisible();
 
     const outra = await page.context().newPage();
@@ -34,6 +36,7 @@ test.describe("Estoque disputado", () => {
     await expect(regiaoItens(page).getByText("Nenhum item. Escolha um produto abaixo para incluir.")).toBeVisible();
 
     await page.reload();
+    await procurarProduto(page, "Mouse Disputado");
     await expect(linhaDoProduto(page, "Mouse Disputado").getByText("Sem estoque")).toBeVisible();
   });
 

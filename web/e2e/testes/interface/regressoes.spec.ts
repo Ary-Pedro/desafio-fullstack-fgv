@@ -8,6 +8,7 @@ import {
   incluirProduto,
   linhaDoItem,
   linhaDoProduto,
+  procurarProduto,
   regiaoItens,
   totalDoPedido,
   reais,
@@ -65,6 +66,7 @@ test.describe("Regressões: quantidade e preço", () => {
     const envios: string[] = [];
     page.on("request", (r) => r.method() === "POST" && r.url().includes("/itens") && envios.push(r.url()));
     await page.goto(`/pedidos/${pedido.codPedido}/editar`);
+    await procurarProduto(page, "Regressao Vazio");
     const linha = linhaDoProduto(page, "Regressao Vazio");
     await campoQuantidade(linha, "Regressao Vazio").fill("");
     await linha.getByRole("button", { name: "Adicionar" }).click();
@@ -77,6 +79,7 @@ test.describe("Regressões: quantidade e preço", () => {
     const pedido = await criarPedidoNovo(request);
     await criarProdutoApi(request, "Regressao Zerado", 5, 0);
     await page.goto(`/pedidos/${pedido.codPedido}/editar`);
+    await procurarProduto(page, "Regressao Zerado");
     const linha = linhaDoProduto(page, "Regressao Zerado");
     await expect(linha.getByText("Sem estoque")).toBeVisible();
     await expect(linha.getByText(/1 a 0|Máx\. 0/)).toHaveCount(0);
@@ -86,6 +89,7 @@ test.describe("Regressões: quantidade e preço", () => {
     const pedido = await criarPedidoNovo(request);
     await criarProdutoApi(request, "Regressao Milhar", 1, 1_000_000);
     await page.goto(`/pedidos/${pedido.codPedido}/editar`);
+    await procurarProduto(page, "Regressao Milhar");
     const campo = campoQuantidade(linhaDoProduto(page, "Regressao Milhar"), "Regressao Milhar");
     await campo.fill("100000");
     await expect(campo).toHaveValue("100.000");
@@ -132,6 +136,7 @@ test.describe("Regressões: foco no teclado", () => {
     const pedido = await criarPedidoNovo(request);
     await criarProdutoApi(request, "Regressao Ultima", 5, 1);
     await page.goto(`/pedidos/${pedido.codPedido}/editar`);
+    await procurarProduto(page, "Regressao Ultima");
     const linha = linhaDoProduto(page, "Regressao Ultima");
     const botao = linha.getByRole("button", { name: "Adicionar" });
     await botao.focus();

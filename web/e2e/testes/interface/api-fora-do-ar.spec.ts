@@ -35,7 +35,9 @@ test.describe("API fora do ar", () => {
 
   test("cadastro de produto mostra o aviso", async ({ page }) => {
     await cadastrarProdutoUI(page, "Produto Offline", "1000", "2");
-    await expect(page.getByText(AVISO)).toBeVisible();
+    await expect(page.getByRole("region", { name: /Notifications/ }).getByText(AVISO)).toBeVisible();
+    // A lista de entrada de estoque, na mesma tela, avisa por conta própria.
+    await expect(page.getByRole("region", { name: "Entrada de estoque" }).getByRole("alert")).toHaveText(AVISO);
   });
 
   test("abrir pedido mostra o aviso no modal, sem o link de cadastro", async ({ page }) => {
