@@ -4,9 +4,9 @@
 
 - [x] Projetos limpos e documentação: solução, projeto da API e os três `.md`.
 - [x] Base da API: banco criado ao iniciar, erros em ProblemDetails, modelos, rotas no Swagger e detalhe do pedido.
-- [ ] Clientes e produtos: cadastro e listagem, com CNPJ único.
-- [ ] Pedidos: abrir pedido pelo CNPJ e listar com filtros por data e cliente, com paginação.
-- [ ] Itens e estoque: incluir, alterar e remover itens, com estoque e valor total.
+- [x] Clientes e produtos: cadastro e listagem, com CNPJ único.
+- [x] Pedidos: abrir pedido pelo CNPJ e listar com filtros por data e cliente, com paginação.
+- [x] Itens e estoque: incluir, alterar e remover itens, com estoque e valor total.
 - [ ] Portão: validação da API pelo Swagger, com o caso do João.
 - [ ] Entrega da v1: auditorias, README completo e tag `v1.0.0`.
 

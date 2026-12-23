@@ -16,7 +16,7 @@ Cada pasta tem seu `README.md`, seu `ARQUITETURA.md` e seu `TODO.md`.
 - **50%: pronto segundo o PDF.** Tudo o que o enunciado pede, com API, banco, front e repositório público.
 - **100%: pronto segundo o planejamento.** Os 50% mais as funções extras planejadas: entrada de estoque, impressão, resumo de vendas, revisão de design, testes e fechamento.
 
-Hoje a API tem a base (banco, erros, modelos e rotas no Swagger) e o detalhe do pedido. As demais rotas ainda respondem 500. O front é só a estrutura.
+Hoje a API tem clientes, produtos, pedidos e itens com estoque. O front é só a estrutura.
 
 ## Glossário
 

@@ -11,13 +11,15 @@ Expor os cadastros, pedidos e itens do sistema por HTTP, com SQL Server e Dapper
 **Hoje**
 
 - Base do projeto: banco criado ao iniciar (só em desenvolvimento), erros em `ProblemDetails`, modelos, DTOs e rotas no Swagger.
-- `GET /api/pedidos/{id}` funciona. As demais rotas respondem 500 (`Erro interno.`) até serem implementadas.
+- Clientes e produtos: cadastrar e listar, com CNPJ único.
+- Pedidos: abrir pelo CNPJ, listar com filtro de data e cliente, com paginação, e detalhar.
+- Itens: incluir, alterar e remover, com controle de estoque e valor total recalculado no back.
 - `GET /health` responde 200.
 
 **Planejado** (ver [TODO.md](TODO.md))
 
-- Rotas de clientes, produtos, pedidos e itens, com estoque e valor total.
 - Entrada de estoque e resumo de vendas (funções extras).
+- Testes automatizados e validação pelo Swagger (Portão).
 
 **Fora do escopo**
 

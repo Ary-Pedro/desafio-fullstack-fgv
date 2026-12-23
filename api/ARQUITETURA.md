@@ -15,6 +15,10 @@
 - **Erros em um único `IExceptionHandler`.** `DomainException` vira 400, 404 ou 409; deadlock (1205) vira 409; o resto vira 500 genérico com log. Sem Result genérico.
 - **Modelo oficial `dotnet new`, sem template de terceiros.** Os que usam Dapper estão em .NET sem suporte, e os demais usam Entity Framework.
 - **Licença MIT ou Apache 2.0** para qualquer pacote adotado.
+- **Transação em cada alteração de item.** Estoque, item e total são gravados juntos ou não são gravados. O commit usa `CancellationToken.None`, para não ficar pela metade se a requisição for cancelada.
+- **Travas no pedido e no produto.** O pedido é lido com `WITH (UPDLOCK, HOLDLOCK)`, e o produto com `WITH (UPDLOCK)`, para duas alterações no mesmo pedido não se atropelarem. O estoque é baixado com `UPDATE ... WHERE Estoque >= @Diferenca`, e a linha afetada define se houve saldo. Erro 1205 (deadlock) vira 409.
+- **Filtro de data no fuso de São Paulo.** `dataInicio` e `dataFim` viram meia-noite em `America/Sao_Paulo` (fim exclusivo no dia seguinte), para o dia do usuário não cair em outro dia por causa do UTC.
+- **CNPJ como `CHAR(14)`.** Tamanho fixo, sem máscara, e índice único direto, sem conversão implícita. O cálculo aceita o formato alfanumérico de 2026.
 
 ## Descartados
 
@@ -52,4 +56,22 @@ api/
     ├── Program.cs
     └── Properties/
         └── launchSettings.json   porta 5080; perfil verificacao aponta para VendasPortao
+```
+
+## Fluxo de incluir item
+
+```mermaid
+flowchart TD
+    A[POST /api/pedidos/id/itens] --> B[Abre conexão e BEGIN TRANSACTION]
+    B --> C{Pedido existe? UPDLOCK, HOLDLOCK}
+    C -->|Não| X[404 e ROLLBACK]
+    C -->|Sim| D{Produto existe? UPDLOCK}
+    D -->|Não| X
+    D -->|Sim| E[Pedido.AdicionarItem calcula subtotal]
+    E --> F{UPDATE Estoque com saldo suficiente}
+    F -->|Linha não afetada| G[409 e ROLLBACK]
+    F -->|Ok| H[Insere item]
+    H --> I[Atualiza ValorTotal no back]
+    I --> J[COMMIT]
+    J --> K[201 com o pedido]
 ```

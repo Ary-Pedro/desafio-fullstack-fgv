@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Dapper;
 using Vendas.Api.Models;
 
 namespace Vendas.Api.Repositories;
@@ -16,11 +17,50 @@ public interface IItemPedidoRepository
 
 public class ItemPedidoRepository : IItemPedidoRepository
 {
-    public Task<Pedido?> CarregarTravadoAsync(DbTransaction tx, int codPedido, CancellationToken ct) => throw new NotImplementedException();
-    public Task<Produto?> ObterProdutoAsync(DbTransaction tx, int codProduto, CancellationToken ct) => throw new NotImplementedException();
-    public Task<bool> AjustarEstoqueAsync(DbTransaction tx, int codProduto, int diferenca, CancellationToken ct) => throw new NotImplementedException();
-    public Task InserirItemAsync(DbTransaction tx, ItemPedido item, CancellationToken ct) => throw new NotImplementedException();
-    public Task AtualizarItemAsync(DbTransaction tx, ItemPedido item, CancellationToken ct) => throw new NotImplementedException();
-    public Task RemoverItemAsync(DbTransaction tx, int codPedido, int codProduto, CancellationToken ct) => throw new NotImplementedException();
-    public Task AtualizarTotalAsync(DbTransaction tx, int codPedido, decimal valorTotal, CancellationToken ct) => throw new NotImplementedException();
+    public async Task<Pedido?> CarregarTravadoAsync(DbTransaction tx, int codPedido, CancellationToken ct)
+    {
+        var existe = await tx.Connection!.QuerySingleOrDefaultAsync<int?>(new CommandDefinition(
+            "SELECT CodPedido FROM Pedido WITH (UPDLOCK, HOLDLOCK) WHERE CodPedido = @CodPedido",
+            new { CodPedido = codPedido }, transaction: tx, cancellationToken: ct));
+        if (existe is null)
+            return null;
+
+        var itens = await tx.Connection!.QueryAsync<ItemPedido>(new CommandDefinition(
+            "SELECT CodPedido, CodProduto, Quantidade, PrecoUnitario FROM ItensPedido WHERE CodPedido = @CodPedido",
+            new { CodPedido = codPedido }, transaction: tx, cancellationToken: ct));
+        return new Pedido(codPedido, itens);
+    }
+
+    public Task<Produto?> ObterProdutoAsync(DbTransaction tx, int codProduto, CancellationToken ct) =>
+        tx.Connection!.QuerySingleOrDefaultAsync<Produto>(new CommandDefinition(
+            "SELECT CodProduto, Nome, Preco, Estoque FROM Produto WITH (UPDLOCK) WHERE CodProduto = @CodProduto",
+            new { CodProduto = codProduto }, transaction: tx, cancellationToken: ct));
+
+    public async Task<bool> AjustarEstoqueAsync(DbTransaction tx, int codProduto, int diferenca, CancellationToken ct)
+    {
+        var linhas = await tx.Connection!.ExecuteAsync(new CommandDefinition(
+            "UPDATE Produto SET Estoque = Estoque - @Diferenca WHERE CodProduto = @CodProduto AND Estoque >= @Diferenca",
+            new { CodProduto = codProduto, Diferenca = diferenca }, transaction: tx, cancellationToken: ct));
+        return linhas == 1;
+    }
+
+    public Task InserirItemAsync(DbTransaction tx, ItemPedido item, CancellationToken ct) =>
+        tx.Connection!.ExecuteAsync(new CommandDefinition(
+            "INSERT INTO ItensPedido (CodPedido, CodProduto, Quantidade, PrecoUnitario) VALUES (@CodPedido, @CodProduto, @Quantidade, @PrecoUnitario)",
+            item, transaction: tx, cancellationToken: ct));
+
+    public Task AtualizarItemAsync(DbTransaction tx, ItemPedido item, CancellationToken ct) =>
+        tx.Connection!.ExecuteAsync(new CommandDefinition(
+            "UPDATE ItensPedido SET Quantidade = @Quantidade, PrecoUnitario = @PrecoUnitario WHERE CodPedido = @CodPedido AND CodProduto = @CodProduto",
+            item, transaction: tx, cancellationToken: ct));
+
+    public Task RemoverItemAsync(DbTransaction tx, int codPedido, int codProduto, CancellationToken ct) =>
+        tx.Connection!.ExecuteAsync(new CommandDefinition(
+            "DELETE FROM ItensPedido WHERE CodPedido = @CodPedido AND CodProduto = @CodProduto",
+            new { CodPedido = codPedido, CodProduto = codProduto }, transaction: tx, cancellationToken: ct));
+
+    public Task AtualizarTotalAsync(DbTransaction tx, int codPedido, decimal valorTotal, CancellationToken ct) =>
+        tx.Connection!.ExecuteAsync(new CommandDefinition(
+            "UPDATE Pedido SET ValorTotal = @ValorTotal WHERE CodPedido = @CodPedido",
+            new { CodPedido = codPedido, ValorTotal = valorTotal }, transaction: tx, cancellationToken: ct));
 }
