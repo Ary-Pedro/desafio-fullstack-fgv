@@ -32,7 +32,7 @@ public sealed class FakeBanco
     internal void IniciarTransacao()
     {
         Transacoes++;
-        _retrato = (new(Clientes), new(Produtos), new(Pedidos), Itens.Select(Copia).ToList());
+        _retrato = (new(Clientes), new(Produtos), new(Pedidos), Itens.ToList());
     }
 
     internal void Confirmar() => Commits++;
@@ -45,9 +45,6 @@ public sealed class FakeBanco
         Pedidos.Clear(); foreach (var (k, v) in _retrato.Item3) Pedidos[k] = v;
         Itens.Clear(); Itens.AddRange(_retrato.Item4);
     }
-
-    internal static ItemPedido Copia(ItemPedido i) =>
-        new() { CodPedido = i.CodPedido, CodProduto = i.CodProduto, Quantidade = i.Quantidade, PrecoUnitario = i.PrecoUnitario };
 }
 
 public sealed class FakeClienteRepository(FakeBanco banco) : IClienteRepository
@@ -77,6 +74,9 @@ public sealed class FakeClienteRepository(FakeBanco banco) : IClienteRepository
 
 public sealed class FakeProdutoRepository(FakeBanco banco) : IProdutoRepository
 {
+    // Troca a baixa do estoque, para o teste simular uma disputa ou uma falha.
+    public Func<Task<bool>>? AoAjustarEstoque { get; init; }
+
     public Task<PaginaResponse<ProdutoResponse>> ListarAsync(string? busca, int page, int pageSize, CancellationToken ct)
     {
         var filtrados = banco.Produtos.Values
@@ -106,6 +106,20 @@ public sealed class FakeProdutoRepository(FakeBanco banco) : IProdutoRepository
         banco.Produtos[id] = produto with { CodProduto = id };
         return Task.FromResult(new ProdutoResponse(id, produto.Nome, produto.Preco, produto.Estoque));
     }
+
+    public Task<Produto?> ObterTravadoAsync(DbTransaction tx, int codProduto, CancellationToken ct) =>
+        Task.FromResult(banco.Produtos.TryGetValue(codProduto, out var p) ? p : null);
+
+    public Task<bool> AjustarEstoqueAsync(DbTransaction tx, int codProduto, int diferenca, CancellationToken ct)
+    {
+        if (AoAjustarEstoque is not null)
+            return AoAjustarEstoque();
+        var p = banco.Produtos[codProduto];
+        if (p.Estoque < diferenca)
+            return Task.FromResult(false);
+        banco.Produtos[codProduto] = p with { Estoque = p.Estoque - diferenca };
+        return Task.FromResult(true);
+    }
 }
 
 // Registra os argumentos da última listagem para o teste conferir o filtro.
@@ -115,7 +129,6 @@ public sealed class FakePedidoRepository(FakeBanco banco) : IPedidoRepository
     public int? UltimoCodCliente { get; private set; }
     public DateTimeOffset? UltimoInicio { get; private set; }
     public DateTimeOffset? UltimoFimExclusivo { get; private set; }
-    public int UltimoCodClienteFiltro { get; private set; }
     public int UltimaPagina { get; private set; }
     public int UltimoTamanho { get; private set; }
     public int Listagens { get; private set; }
@@ -150,6 +163,21 @@ public sealed class FakePedidoRepository(FakeBanco banco) : IPedidoRepository
     public Task<PedidoResponse?> ObterAsync(DbTransaction tx, int codPedido, CancellationToken ct) =>
         ObterAsync(codPedido, ct);
 
+    public Task<Pedido?> CarregarTravadoAsync(DbTransaction tx, int codPedido, CancellationToken ct)
+    {
+        if (!banco.Pedidos.ContainsKey(codPedido))
+            return Task.FromResult<Pedido?>(null);
+        var itens = banco.Itens.Where(i => i.CodPedido == codPedido);
+        return Task.FromResult<Pedido?>(new Pedido(codPedido, itens));
+    }
+
+    public Task AtualizarTotalAsync(DbTransaction tx, int codPedido, decimal valorTotal, CancellationToken ct)
+    {
+        var p = banco.Pedidos[codPedido];
+        banco.Pedidos[codPedido] = p with { ValorTotal = valorTotal };
+        return Task.CompletedTask;
+    }
+
     internal PedidoResponse? Montar(int codPedido)
     {
         if (!banco.Pedidos.TryGetValue(codPedido, out var p))
@@ -165,50 +193,21 @@ public sealed class FakePedidoRepository(FakeBanco banco) : IPedidoRepository
 
 public sealed class FakeItemPedidoRepository(FakeBanco banco) : IItemPedidoRepository
 {
-    public Task<Pedido?> CarregarTravadoAsync(DbTransaction tx, int codPedido, CancellationToken ct)
-    {
-        if (!banco.Pedidos.ContainsKey(codPedido))
-            return Task.FromResult<Pedido?>(null);
-        var itens = banco.Itens.Where(i => i.CodPedido == codPedido).Select(FakeBanco.Copia);
-        return Task.FromResult<Pedido?>(new Pedido(codPedido, itens));
-    }
-
-    public Task<Produto?> ObterProdutoAsync(DbTransaction tx, int codProduto, CancellationToken ct) =>
-        Task.FromResult(banco.Produtos.TryGetValue(codProduto, out var p) ? p : null);
-
-    public Task<bool> AjustarEstoqueAsync(DbTransaction tx, int codProduto, int diferenca, CancellationToken ct)
-    {
-        var p = banco.Produtos[codProduto];
-        if (p.Estoque < diferenca)
-            return Task.FromResult(false);
-        banco.Produtos[codProduto] = p with { Estoque = p.Estoque - diferenca };
-        return Task.FromResult(true);
-    }
-
     public Task InserirItemAsync(DbTransaction tx, ItemPedido item, CancellationToken ct)
     {
-        banco.Itens.Add(FakeBanco.Copia(item));
+        banco.Itens.Add(item);
         return Task.CompletedTask;
     }
 
     public Task AtualizarItemAsync(DbTransaction tx, ItemPedido item, CancellationToken ct)
     {
-        var atual = banco.Itens.Single(i => i.CodPedido == item.CodPedido && i.CodProduto == item.CodProduto);
-        atual.Quantidade = item.Quantidade;
-        atual.PrecoUnitario = item.PrecoUnitario;
+        banco.Itens[banco.Itens.FindIndex(i => i.CodPedido == item.CodPedido && i.CodProduto == item.CodProduto)] = item;
         return Task.CompletedTask;
     }
 
     public Task RemoverItemAsync(DbTransaction tx, int codPedido, int codProduto, CancellationToken ct)
     {
         banco.Itens.RemoveAll(i => i.CodPedido == codPedido && i.CodProduto == codProduto);
-        return Task.CompletedTask;
-    }
-
-    public Task AtualizarTotalAsync(DbTransaction tx, int codPedido, decimal valorTotal, CancellationToken ct)
-    {
-        var p = banco.Pedidos[codPedido];
-        banco.Pedidos[codPedido] = p with { ValorTotal = valorTotal };
         return Task.CompletedTask;
     }
 }

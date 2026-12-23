@@ -99,17 +99,16 @@ public class RepositoriosIntegracaoTests(BancoRepositoriosFixture banco)
     }
 
     [Fact]
-    public async Task ItemPedidoRepository_AjusteDeEstoqueSoPassaComSaldoSuficiente()
+    public async Task ProdutoRepository_AjusteDeEstoqueSoPassaComSaldoSuficiente()
     {
         var produtos = new ProdutoRepository(Fabrica());
         var produto = await produtos.InserirAsync(Produto.Criar("Saldo", 5m, 4), default);
-        var repo = new ItemPedidoRepository();
         await using var conexao = await Fabrica().OpenAsync(default);
         await using var tx = await conexao.BeginTransactionAsync(default);
 
-        var acima = await repo.AjustarEstoqueAsync(tx, produto.CodProduto, 5, default);
-        var igual = await repo.AjustarEstoqueAsync(tx, produto.CodProduto, 4, default);
-        var devolucao = await repo.AjustarEstoqueAsync(tx, produto.CodProduto, -2, default);
+        var acima = await produtos.AjustarEstoqueAsync(tx, produto.CodProduto, 5, default);
+        var igual = await produtos.AjustarEstoqueAsync(tx, produto.CodProduto, 4, default);
+        var devolucao = await produtos.AjustarEstoqueAsync(tx, produto.CodProduto, -2, default);
         await tx.RollbackAsync(default);
 
         Assert.False(acima);
@@ -120,9 +119,9 @@ public class RepositoriosIntegracaoTests(BancoRepositoriosFixture banco)
     }
 
     [Fact]
-    public async Task ItemPedidoRepository_CarregarPedidoInexistente_DevolveNulo()
+    public async Task PedidoRepository_CarregarPedidoInexistente_DevolveNulo()
     {
-        var repo = new ItemPedidoRepository();
+        var repo = new PedidoRepository(Fabrica());
         await using var conexao = await Fabrica().OpenAsync(default);
         await using var tx = await conexao.BeginTransactionAsync(default);
 

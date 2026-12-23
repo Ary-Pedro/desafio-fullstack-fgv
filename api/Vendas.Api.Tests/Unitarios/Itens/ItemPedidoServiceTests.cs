@@ -14,7 +14,7 @@ public class ItemPedidoServiceTests
     private sealed record Cenario(FakeBanco Banco, FakeConexaoFabrica Fabrica, ItemPedidoService Servico);
 
     private static Cenario Montar(int estoqueMonitor = 5, int estoqueTeclado = 0,
-        Func<FakeBanco, IItemPedidoRepository>? criarRepositorio = null)
+        Func<FakeBanco, Task<bool>>? aoAjustarEstoque = null)
     {
         var banco = new FakeBanco();
         banco.Clientes[1] = new(1, "11222333000181", "Ana", "ana@exemplo.com", FakeBanco.Agora);
@@ -23,8 +23,8 @@ public class ItemPedidoServiceTests
         banco.Pedidos[CodPedido] = new FakeBanco.PedidoFake(CodPedido, 1, FakeBanco.Agora, 0);
 
         var fabrica = new FakeConexaoFabrica(banco);
-        var itens = criarRepositorio?.Invoke(banco) ?? new FakeItemPedidoRepository(banco);
-        var servico = new ItemPedidoService(fabrica, new FakePedidoRepository(banco), itens);
+        var produtos = new FakeProdutoRepository(banco) { AoAjustarEstoque = aoAjustarEstoque is null ? null : () => aoAjustarEstoque(banco) };
+        var servico = new ItemPedidoService(fabrica, new FakePedidoRepository(banco), produtos, new FakeItemPedidoRepository(banco));
         return new Cenario(banco, fabrica, servico);
     }
 
@@ -127,8 +127,11 @@ public class ItemPedidoServiceTests
     public async Task EstoqueDisputadoNoUltimoMomento_RecusaEDesfazAInsercao()
     {
         // Simula outra venda que leva o estoque entre a conferência e a baixa.
-        var c = Montar(estoqueMonitor: 5,
-            criarRepositorio: b => new EstoqueDisputadoRepositorio(new FakeItemPedidoRepository(b), b));
+        var c = Montar(estoqueMonitor: 5, aoAjustarEstoque: banco =>
+        {
+            banco.Produtos[1] = banco.Produtos[1] with { Estoque = 0 };
+            return Task.FromResult(false);
+        });
 
         var erro = await Assert.ThrowsAsync<DomainException>(() =>
             c.Servico.AdicionarAsync(CodPedido, new AdicionarItemRequest(1, 2), default));
@@ -212,7 +215,7 @@ public class ItemPedidoServiceTests
     [Fact]
     public async Task FalhaAoAjustarEstoque_DesfazRemocaoDoItem()
     {
-        var c = Montar(estoqueMonitor: 3, criarRepositorio: b => new FalhaNoEstoqueRepositorio(new FakeItemPedidoRepository(b)));
+        var c = Montar(estoqueMonitor: 3, aoAjustarEstoque: _ => Task.FromException<bool>(new InvalidOperationException("falha simulada")));
         ColocarItem(c.Banco, 1, 2, 500m);
 
         var erro = await Assert.ThrowsAsync<InvalidOperationException>(() => c.Servico.RemoverAsync(CodPedido, 1, default));
@@ -222,53 +225,12 @@ public class ItemPedidoServiceTests
         Assert.Equal(2, c.Banco.Itens.Single().Quantidade);
     }
 
-    // Repositório que simula outra venda levando o estoque antes da baixa.
-    private sealed class EstoqueDisputadoRepositorio(IItemPedidoRepository interno, FakeBanco banco) : IItemPedidoRepository
-    {
-        public Task<Pedido?> CarregarTravadoAsync(System.Data.Common.DbTransaction tx, int codPedido, CancellationToken ct) =>
-            interno.CarregarTravadoAsync(tx, codPedido, ct);
-        public Task<Produto?> ObterProdutoAsync(System.Data.Common.DbTransaction tx, int codProduto, CancellationToken ct) =>
-            interno.ObterProdutoAsync(tx, codProduto, ct);
-        public Task<bool> AjustarEstoqueAsync(System.Data.Common.DbTransaction tx, int codProduto, int diferenca, CancellationToken ct)
-        {
-            banco.Produtos[codProduto] = banco.Produtos[codProduto] with { Estoque = 0 };
-            return Task.FromResult(false);
-        }
-        public Task InserirItemAsync(System.Data.Common.DbTransaction tx, ItemPedido item, CancellationToken ct) =>
-            interno.InserirItemAsync(tx, item, ct);
-        public Task AtualizarItemAsync(System.Data.Common.DbTransaction tx, ItemPedido item, CancellationToken ct) =>
-            interno.AtualizarItemAsync(tx, item, ct);
-        public Task RemoverItemAsync(System.Data.Common.DbTransaction tx, int codPedido, int codProduto, CancellationToken ct) =>
-            interno.RemoverItemAsync(tx, codPedido, codProduto, ct);
-        public Task AtualizarTotalAsync(System.Data.Common.DbTransaction tx, int codPedido, decimal valorTotal, CancellationToken ct) =>
-            interno.AtualizarTotalAsync(tx, codPedido, valorTotal, ct);
-    }
-
-    // Repositório que lança erro inesperado no ajuste de estoque (a remoção já foi feita na transação).
-    private sealed class FalhaNoEstoqueRepositorio(IItemPedidoRepository interno) : IItemPedidoRepository
-    {
-        public Task<Pedido?> CarregarTravadoAsync(System.Data.Common.DbTransaction tx, int codPedido, CancellationToken ct) =>
-            interno.CarregarTravadoAsync(tx, codPedido, ct);
-        public Task<Produto?> ObterProdutoAsync(System.Data.Common.DbTransaction tx, int codProduto, CancellationToken ct) =>
-            interno.ObterProdutoAsync(tx, codProduto, ct);
-        public Task<bool> AjustarEstoqueAsync(System.Data.Common.DbTransaction tx, int codProduto, int diferenca, CancellationToken ct) =>
-            Task.FromException<bool>(new InvalidOperationException("falha simulada"));
-        public Task InserirItemAsync(System.Data.Common.DbTransaction tx, ItemPedido item, CancellationToken ct) =>
-            interno.InserirItemAsync(tx, item, ct);
-        public Task AtualizarItemAsync(System.Data.Common.DbTransaction tx, ItemPedido item, CancellationToken ct) =>
-            interno.AtualizarItemAsync(tx, item, ct);
-        public Task RemoverItemAsync(System.Data.Common.DbTransaction tx, int codPedido, int codProduto, CancellationToken ct) =>
-            interno.RemoverItemAsync(tx, codPedido, codProduto, ct);
-        public Task AtualizarTotalAsync(System.Data.Common.DbTransaction tx, int codPedido, decimal valorTotal, CancellationToken ct) =>
-            interno.AtualizarTotalAsync(tx, codPedido, valorTotal, ct);
-    }
-
     [Fact]
     public async Task FalhaAoLerOPedidoAlterado_NaoGravaNada()
     {
         var c = Montar();
         var pedidos = new FakePedidoRepository(c.Banco) { FalhaAoLer = new InvalidOperationException("Conexão caiu.") };
-        var servico = new ItemPedidoService(c.Fabrica, pedidos, new FakeItemPedidoRepository(c.Banco));
+        var servico = new ItemPedidoService(c.Fabrica, pedidos, new FakeProdutoRepository(c.Banco), new FakeItemPedidoRepository(c.Banco));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             servico.AdicionarAsync(CodPedido, new AdicionarItemRequest(1, 2), default));

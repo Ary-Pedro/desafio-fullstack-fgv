@@ -1,4 +1,4 @@
-namespace Vendas.Api.Models;
+namespace Vendas.Api.Repositories;
 
 // Prepara o texto digitado na busca, do mesmo jeito para clientes e produtos.
 public static class Busca

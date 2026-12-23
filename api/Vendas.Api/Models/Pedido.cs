@@ -22,6 +22,7 @@ public class Pedido
 
     public ItemPedido AdicionarItem(Produto produto, int quantidade)
     {
+        ValidarQuantidade(quantidade);
         // O mesmo produto só aparece uma vez no pedido. Para levar mais unidades, altera-se a quantidade.
         if (_itens.Any(i => i.CodProduto == produto.CodProduto))
             throw new DomainException(TipoErro.Conflito, "Produto já está no pedido. Altere a quantidade.");
@@ -37,6 +38,7 @@ public class Pedido
     // Devolve quanto deve sair do estoque. De 2 para 5 unidades, saem 3. De 5 para 2, o resultado é -3, e 3 voltam.
     public int AlterarItem(Produto produto, int quantidade, decimal preco)
     {
+        ValidarQuantidade(quantidade);
         Produto.ValidarCasasDecimais(preco);
 
         var item = ItemOuErro(produto.CodProduto);
@@ -45,8 +47,7 @@ public class Pedido
             throw produto.EstoqueInsuficiente();
         ValidarLimites(ValorTotal - item.Subtotal, quantidade * preco);
 
-        item.Quantidade = quantidade;
-        item.PrecoUnitario = preco;
+        _itens[_itens.IndexOf(item)] = item with { Quantidade = quantidade, PrecoUnitario = preco };
         return diferenca;
     }
 
@@ -56,6 +57,13 @@ public class Pedido
         var item = ItemOuErro(codProduto);
         _itens.Remove(item);
         return item.Quantidade;
+    }
+
+    // Sem isto, uma quantidade negativa aumentaria o estoque em vez de baixar.
+    private static void ValidarQuantidade(int quantidade)
+    {
+        if (quantidade is < 1 or > Limites.QuantidadeMaxima)
+            throw new DomainException(TipoErro.Validacao, Limites.MensagemQuantidade);
     }
 
     // Avisa com uma mensagem clara, antes que o valor passe do que a coluna do banco suporta.

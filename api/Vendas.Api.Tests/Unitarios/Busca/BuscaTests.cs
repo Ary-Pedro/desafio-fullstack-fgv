@@ -1,4 +1,4 @@
-using Vendas.Api.Models;
+using Vendas.Api.Repositories;
 
 namespace Vendas.Api.Tests.Unitarios;
 

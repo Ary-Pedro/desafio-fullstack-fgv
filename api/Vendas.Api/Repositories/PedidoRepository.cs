@@ -2,6 +2,7 @@ using System.Data.Common;
 using Dapper;
 using Vendas.Api.Data;
 using Vendas.Api.Dtos;
+using Vendas.Api.Models;
 
 namespace Vendas.Api.Repositories;
 
@@ -12,6 +13,8 @@ public interface IPedidoRepository
         DateTimeOffset? fimExclusivo, int? codCliente, int page, int pageSize, CancellationToken ct);
     Task<PedidoResponse?> ObterAsync(int codPedido, CancellationToken ct);
     Task<PedidoResponse?> ObterAsync(DbTransaction tx, int codPedido, CancellationToken ct);
+    Task<Pedido?> CarregarTravadoAsync(DbTransaction tx, int codPedido, CancellationToken ct);
+    Task AtualizarTotalAsync(DbTransaction tx, int codPedido, decimal valorTotal, CancellationToken ct);
 }
 
 // Dados do pedido e do cliente, sem os itens. O Dapper preenche cada campo com a coluna de mesmo nome.
@@ -92,6 +95,27 @@ public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
     // Lê pela mesma conexão, então enxerga o que acabou de ser gravado e não abre uma segunda.
     public Task<PedidoResponse?> ObterAsync(DbTransaction tx, int codPedido, CancellationToken ct) =>
         LerAsync(tx.Connection!, tx, codPedido, ct);
+
+    // UPDLOCK reserva o pedido até o fim da transação.
+    // Se duas pessoas mudarem o mesmo pedido, uma espera a outra, e o total sai certo.
+    public async Task<Pedido?> CarregarTravadoAsync(DbTransaction tx, int codPedido, CancellationToken ct)
+    {
+        var existe = await tx.Connection!.QuerySingleOrDefaultAsync<int?>(new CommandDefinition(
+            "SELECT CodPedido FROM Pedido WITH (UPDLOCK, HOLDLOCK) WHERE CodPedido = @CodPedido",
+            new { CodPedido = codPedido }, transaction: tx, cancellationToken: ct));
+        if (existe is null)
+            return null;
+
+        var itens = await tx.Connection!.QueryAsync<ItemPedido>(new CommandDefinition(
+            "SELECT CodPedido, CodProduto, Quantidade, PrecoUnitario FROM ItensPedido WHERE CodPedido = @CodPedido",
+            new { CodPedido = codPedido }, transaction: tx, cancellationToken: ct));
+        return new Pedido(codPedido, itens);
+    }
+
+    public Task AtualizarTotalAsync(DbTransaction tx, int codPedido, decimal valorTotal, CancellationToken ct) =>
+        tx.Connection!.ExecuteAsync(new CommandDefinition(
+            "UPDATE Pedido SET ValorTotal = @ValorTotal WHERE CodPedido = @CodPedido",
+            new { CodPedido = codPedido, ValorTotal = valorTotal }, transaction: tx, cancellationToken: ct));
 
     private static async Task<PedidoResponse?> LerAsync(DbConnection conexao, DbTransaction? tx, int codPedido, CancellationToken ct)
     {

@@ -77,6 +77,23 @@ public class PedidoDominioTests
         Assert.Equal("Produto já está no pedido. Altere a quantidade.", erro.Message);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(100_001)]
+    public void QuantidadeForaDoLimite_RecusaSemMudarOPedido(int quantidade)
+    {
+        var pedido = new Pedidos(10, []);
+        pedido.AdicionarItem(Monitor(), 2);
+
+        var aoIncluir = Assert.Throws<DomainException>(() => pedido.AdicionarItem(Teclado(), quantidade));
+        var aoAlterar = Assert.Throws<DomainException>(() => pedido.AlterarItem(Monitor(), quantidade, 500m));
+
+        Assert.Equal(TipoErro.Validacao, aoIncluir.Tipo);
+        Assert.Equal("Quantidade deve estar entre 1 e 100.000.", aoAlterar.Message);
+        Assert.Equal(1000m, pedido.ValorTotal);
+    }
+
     [Fact]
     public void SubtotalAcimaDoLimite_RecusaComConflito()
     {
