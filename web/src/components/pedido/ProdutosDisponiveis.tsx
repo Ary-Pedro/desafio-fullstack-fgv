@@ -54,7 +54,16 @@ function LinhaProduto({ produto, ocupado, aoAdicionar }: LinhaProps) {
           onBlur={() => setQuantidade((q) => q || "1")}
           className={`w-24 text-right ${semEstoque ? "opacity-50" : ""}`}
         />
-        <Button type="submit" variante="secondary" aria-disabled={semEstoque || ocupado || undefined} className="mt-6 aria-disabled:opacity-50">Adicionar</Button>
+        <Button
+          type="submit"
+          variante="secondary"
+          aria-disabled={semEstoque || ocupado || undefined}
+          className="mt-6 aria-disabled:opacity-50"
+          // Sem blur no clique: senão o campo vazio voltaria a 1 antes do envio e incluiria uma unidade.
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          Adicionar
+        </Button>
       </form>
     </li>
   );
