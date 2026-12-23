@@ -1,5 +1,7 @@
 # Sistema de Vendas
 
+[![CI](https://github.com/Ary-Pedro/desafio-fullstack-fgv/actions/workflows/ci.yml/badge.svg)](https://github.com/Ary-Pedro/desafio-fullstack-fgv/actions/workflows/ci.yml)
+
 Aplicação para uma empresa registrar clientes e produtos, abrir pedidos e controlar o estoque. É um projeto de candidatura, não um sistema oficial da FGV Conhecimento. O pedido original está em [ENUNCIADO.md](ENUNCIADO.md).
 
 ## Como rodar
@@ -99,6 +101,8 @@ Para ver a cobertura:
 dotnet test api/Vendas.slnx --collect:"XPlat Code Coverage" --settings api/coverlet.runsettings
 npm --prefix web run test:cobertura
 ```
+
+A cada push, o GitHub Actions roda o build, o lint e todos os testes ([ci.yml](.github/workflows/ci.yml)). O resultado aparece na aba **Actions** do repositório.
 
 ## Como o projeto está montado
 

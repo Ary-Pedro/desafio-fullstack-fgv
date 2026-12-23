@@ -8,7 +8,8 @@ export default defineConfig({
   globalSetup: "./e2e/support/global-setup.ts",
   fullyParallel: false,
   workers: 3,
-  retries: 0,
+  // No CI, o teste que falha é repetido uma vez; localmente, nenhuma.
+  retries: process.env.CI ? 1 : 0,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: WEB,
