@@ -1,3 +1,5 @@
+using Dapper;
+using Vendas.Api.Data;
 using Vendas.Api.Dtos;
 using Vendas.Api.Models;
 
@@ -9,8 +11,32 @@ public interface IProdutoRepository
     Task<ProdutoResponse> InserirAsync(Produto produto, CancellationToken ct);
 }
 
-public class ProdutoRepository : IProdutoRepository
+public class ProdutoRepository(IDbConnectionFactory fabrica) : IProdutoRepository
 {
-    public Task<IReadOnlyList<ProdutoResponse>> ListarAsync(CancellationToken ct) => throw new NotImplementedException();
-    public Task<ProdutoResponse> InserirAsync(Produto produto, CancellationToken ct) => throw new NotImplementedException();
+    public async Task<IReadOnlyList<ProdutoResponse>> ListarAsync(CancellationToken ct)
+    {
+        const string sql = """
+            SELECT CodProduto, Nome, Preco, Estoque
+            FROM Produto
+            ORDER BY Nome;
+            """;
+
+        await using var conexao = await fabrica.OpenAsync(ct);
+        var produtos = await conexao.QueryAsync<ProdutoResponse>(
+            new CommandDefinition(sql, cancellationToken: ct));
+        return produtos.ToList();
+    }
+
+    public async Task<ProdutoResponse> InserirAsync(Produto produto, CancellationToken ct)
+    {
+        const string sql = """
+            INSERT INTO Produto (Nome, Preco, Estoque)
+            OUTPUT INSERTED.CodProduto, INSERTED.Nome, INSERTED.Preco, INSERTED.Estoque
+            VALUES (@Nome, @Preco, @Estoque);
+            """;
+
+        await using var conexao = await fabrica.OpenAsync(ct);
+        return await conexao.QuerySingleAsync<ProdutoResponse>(
+            new CommandDefinition(sql, new { produto.Nome, produto.Preco, produto.Estoque }, cancellationToken: ct));
+    }
 }
