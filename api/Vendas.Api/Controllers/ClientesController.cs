@@ -1,5 +1,8 @@
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Vendas.Api.Dtos;
+using Vendas.Api.Models;
 using Vendas.Api.Services;
 
 namespace Vendas.Api.Controllers;
@@ -11,10 +14,24 @@ public class ClientesController(IClienteService servico) : ControllerBase
     [HttpGet]
     [Tags("Clientes")]
     [EndpointSummary("Listar clientes")]
-    [EndpointDescription("Todos os clientes cadastrados.")]
-    [ProducesResponseType<IReadOnlyList<ClienteResponse>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Listar(CancellationToken ct = default) =>
-        Ok(await servico.ListarAsync(ct));
+    [EndpointDescription("Busca opcional por nome ou CNPJ, ignorando maiúsculas e acentos. Ordem: nome. Com paginação.")]
+    [ProducesResponseType<PaginaResponse<ClienteResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Listar(
+        [FromQuery][StringLength(Limites.BuscaTamanho, ErrorMessage = Limites.MensagemBusca)] string? busca,
+        [FromQuery][Range(1, Limites.PaginaMaxima, ErrorMessage = Limites.MensagemPagina)] int page = 1,
+        [FromQuery][Range(1, Limites.TamanhoPaginaMaximo, ErrorMessage = Limites.MensagemTamanhoPagina)] int pageSize = 20,
+        CancellationToken ct = default) =>
+        Ok(await servico.ListarAsync(busca, page, pageSize, ct));
+
+    [HttpGet("{id}")]
+    [Tags("Clientes")]
+    [EndpointSummary("Ver um cliente")]
+    [EndpointDescription("Dados do cliente pelo codCliente.")]
+    [ProducesResponseType<ClienteResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Obter([Description("codCliente do cliente")] int id, CancellationToken ct = default) =>
+        Ok(await servico.ObterAsync(id, ct));
 
     [HttpPost]
     [Tags("Clientes")]

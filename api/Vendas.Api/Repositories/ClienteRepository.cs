@@ -9,24 +9,59 @@ namespace Vendas.Api.Repositories;
 
 public interface IClienteRepository
 {
-    Task<IReadOnlyList<ClienteResponse>> ListarAsync(CancellationToken ct);
+    Task<PaginaResponse<ClienteResponse>> ListarAsync(string? busca, int page, int pageSize, CancellationToken ct);
+    Task<ClienteResponse?> ObterAsync(int codCliente, CancellationToken ct);
     Task<ClienteResponse> InserirAsync(Cliente cliente, CancellationToken ct);
 }
 
 public class ClienteRepository(IDbConnectionFactory fabrica) : IClienteRepository
 {
-    public async Task<IReadOnlyList<ClienteResponse>> ListarAsync(CancellationToken ct)
+    public async Task<PaginaResponse<ClienteResponse>> ListarAsync(string? busca, int page, int pageSize, CancellationToken ct)
+    {
+        var parametros = new DynamicParameters();
+        var where = "";
+        if (busca is not null)
+        {
+            // CNPJ só entra no filtro quando sobra algo depois de tirar máscara e espaços.
+            var cnpj = Cnpj.Normalizar(busca);
+            where = cnpj.Length == 0
+                ? "WHERE Nome COLLATE Latin1_General_CI_AI LIKE @Padrao ESCAPE '\\'"
+                : "WHERE Nome COLLATE Latin1_General_CI_AI LIKE @Padrao ESCAPE '\\' OR CNPJ LIKE @PadraoCnpj ESCAPE '\\'";
+            parametros.Add("Padrao", Busca.Padrao(busca));
+            parametros.Add("PadraoCnpj", Busca.Padrao(cnpj));
+        }
+        parametros.Add("Offset", (page - 1) * pageSize);
+        parametros.Add("PageSize", pageSize);
+
+        var sql = $"""
+            SELECT COUNT(*) FROM Cliente {where};
+
+            SELECT CodCliente, CNPJ AS Cnpj, Nome, Email, DataCadastro
+            FROM Cliente
+            {where}
+            ORDER BY Nome, CodCliente
+            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+            """;
+
+        await using var conexao = await fabrica.OpenAsync(ct);
+        using var multi = await conexao.QueryMultipleAsync(new CommandDefinition(sql, parametros, cancellationToken: ct));
+
+        var total = await multi.ReadSingleAsync<int>();
+        var itens = (await multi.ReadAsync<ClienteResponse>()).ToList();
+        return new PaginaResponse<ClienteResponse>(itens, total, page, pageSize);
+    }
+
+    public async Task<ClienteResponse?> ObterAsync(int codCliente, CancellationToken ct)
     {
         const string sql = """
             SELECT CodCliente, CNPJ AS Cnpj, Nome, Email, DataCadastro
             FROM Cliente
-            ORDER BY Nome;
+            WHERE CodCliente = @CodCliente;
             """;
 
         await using var conexao = await fabrica.OpenAsync(ct);
-        var clientes = await conexao.QueryAsync<ClienteResponse>(
-            new CommandDefinition(sql, cancellationToken: ct));
-        return clientes.ToList();
+        return await conexao.QuerySingleOrDefaultAsync<ClienteResponse>(
+            new CommandDefinition(sql, new { CodCliente = codCliente }, cancellationToken: ct));
     }
 
     public async Task<ClienteResponse> InserirAsync(Cliente cliente, CancellationToken ct)

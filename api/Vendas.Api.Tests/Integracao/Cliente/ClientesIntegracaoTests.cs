@@ -46,8 +46,8 @@ public class ClientesIntegracaoTests(BancoClientesFixture banco)
 
         Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
         Assert.Contains("CNPJ já cadastrado.", await r.TextosAsync());
-        var lista = await (await Http.GetAsync("/api/clientes")).LerAsync<List<ClienteResponse>>();
-        Assert.Equal(1, lista.Count(c => c.Cnpj == cnpj));
+        var lista = await (await Http.GetAsync($"/api/clientes?busca={cnpj}")).LerAsync<PaginaResponse<ClienteResponse>>();
+        Assert.Equal(1, lista.Itens.Count(c => c.Cnpj == cnpj));
     }
 
     [Fact]
@@ -122,6 +122,25 @@ public class ClientesIntegracaoTests(BancoClientesFixture banco)
     }
 
     [Fact]
+    public async Task EmailSemPontoNoDominio_RecusaComValidacao()
+    {
+        var r = await PostAsync(new CriarClienteRequest(CnpjGerador.Proximo(), "Ana", "a@b"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("E-mail inválido.", await r.PrimeiraMensagemDeErroAsync());
+    }
+
+    [Theory]
+    [InlineData("a@b.com")]
+    [InlineData("nome+tag@sub.dominio.com.br")]
+    public async Task EmailComDominioComPonto_Aceita(string email)
+    {
+        var r = await PostAsync(new CriarClienteRequest(CnpjGerador.Proximo(), "Ana", email));
+
+        Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+    }
+
+    [Fact]
     public async Task EmailComMaisDeDuzentosECinquentaEQuatroCaracteres_RecusaComLimite()
     {
         var email = new string('a', 245) + "@exemplo.com";
@@ -138,11 +157,119 @@ public class ClientesIntegracaoTests(BancoClientesFixture banco)
         await CriarClienteAsync(Http, CnpjGerador.Proximo(), nome: "Zeta Ordem");
         await CriarClienteAsync(Http, CnpjGerador.Proximo(), nome: "Alfa Ordem");
 
-        var lista = await (await Http.GetAsync("/api/clientes")).LerAsync<List<ClienteResponse>>();
+        var lista = await (await Http.GetAsync("/api/clientes?busca=Ordem")).LerAsync<PaginaResponse<ClienteResponse>>();
 
-        var nomes = lista.Select(c => c.Nome).Where(n => n.EndsWith("Ordem", StringComparison.Ordinal)).ToList();
+        var nomes = lista.Itens.Select(c => c.Nome).ToList();
         Assert.Equal(["Alfa Ordem", "Zeta Ordem"], nomes);
     }
+
+    [Fact]
+    public async Task Busca_IgnoraAcentoECaixa()
+    {
+        var criado = await CriarClienteAsync(Http, CnpjGerador.Proximo(), nome: "Ação Única Busca");
+
+        var pagina = await BuscarAsync("ACAO UNICA busca");
+
+        Assert.Contains(pagina.Itens, c => c.CodCliente == criado.CodCliente);
+    }
+
+    [Fact]
+    public async Task Busca_PorcentoEhTextoLiteral()
+    {
+        var criado = await CriarClienteAsync(Http, CnpjGerador.Proximo(), nome: "Loja 50% Literal");
+
+        var pagina = await BuscarAsync("%");
+
+        Assert.Contains(pagina.Itens, c => c.CodCliente == criado.CodCliente);
+        Assert.All(pagina.Itens, c => Assert.Contains('%', c.Nome));
+    }
+
+    [Fact]
+    public async Task Busca_ColcheteEhTextoLiteral()
+    {
+        var criado = await CriarClienteAsync(Http, CnpjGerador.Proximo(), nome: "[Colchete] Literal");
+
+        var pagina = await BuscarAsync("[");
+
+        Assert.Contains(pagina.Itens, c => c.CodCliente == criado.CodCliente);
+        Assert.All(pagina.Itens, c => Assert.Contains('[', c.Nome));
+    }
+
+    [Fact]
+    public async Task Busca_CnpjComMascara_EncontraOCliente()
+    {
+        var cnpj = CnpjGerador.Proximo();
+        var criado = await CriarClienteAsync(Http, cnpj, nome: "Busca Por Cnpj");
+
+        var pagina = await BuscarAsync(Mascarar(cnpj));
+
+        Assert.Contains(pagina.Itens, c => c.CodCliente == criado.CodCliente);
+    }
+
+    [Fact]
+    public async Task Busca_SoPontuacao_NaoFiltraPorCnpj()
+    {
+        await CriarClienteAsync(Http, CnpjGerador.Proximo(), nome: "Sem Pontuacao");
+
+        var pagina = await BuscarAsync("./-");
+
+        Assert.Empty(pagina.Itens);
+    }
+
+    [Fact]
+    public async Task PaginaAlemDoFim_RespondeVazioComTotal()
+    {
+        await CriarClienteAsync(Http, CnpjGerador.Proximo(), nome: "Pagina Alem");
+
+        var pagina = await BuscarAsync("", page: 100_000);
+
+        Assert.Empty(pagina.Itens);
+        Assert.True(pagina.Total >= 1);
+    }
+
+    [Fact]
+    public async Task ObterCliente_ExistenteDevolveDados()
+    {
+        var criado = await CriarClienteAsync(Http, CnpjGerador.Proximo(), nome: "Obter Um");
+
+        var r = await Http.GetAsync($"/api/clientes/{criado.CodCliente}");
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("Obter Um", (await r.LerAsync<ClienteResponse>()).Nome);
+    }
+
+    [Fact]
+    public async Task ObterCliente_InexistenteRecusaComNaoEncontrado()
+    {
+        var r = await Http.GetAsync("/api/clientes/2147483000");
+
+        Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
+        Assert.Contains("Cliente não encontrado.", await r.TextosAsync());
+    }
+
+    [Theory]
+    [InlineData("page=0", Limites.MensagemPagina)]
+    [InlineData("pageSize=101", Limites.MensagemTamanhoPagina)]
+    public async Task PaginacaoForaDosLimites_RecusaComMensagem(string query, string mensagem)
+    {
+        var r = await Http.GetAsync("/api/clientes?" + query);
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains(mensagem, await r.TextosAsync());
+    }
+
+    [Fact]
+    public async Task BuscaComMaisDeCentoECinquentaCaracteres_RecusaComLimite()
+    {
+        var r = await Http.GetAsync("/api/clientes?busca=" + new string('a', Limites.BuscaTamanho + 1));
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains(Limites.MensagemBusca, await r.TextosAsync());
+    }
+
+    private async Task<PaginaResponse<ClienteResponse>> BuscarAsync(string busca, int page = 1, int pageSize = 100) =>
+        await (await Http.GetAsync($"/api/clientes?busca={Uri.EscapeDataString(busca)}&page={page}&pageSize={pageSize}"))
+            .LerAsync<PaginaResponse<ClienteResponse>>();
 
     // Repete a base de um CNPJ válido com máscara completa (formato 00.000.000/0000-00).
     private static string Mascarar(string c) =>

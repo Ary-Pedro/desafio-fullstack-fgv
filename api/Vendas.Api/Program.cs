@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
+using System.Text.Json.Serialization;
 using Vendas.Api.Documentacao;
 using Vendas.Api.Data;
 using Vendas.Api.Errors;
@@ -8,19 +9,23 @@ using Vendas.Api.Repositories;
 using Vendas.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
-var camposNumericos = new HashSet<string> { "Preco", "PrecoUnitario", "Quantidade", "Estoque" };
+var camposNumericos = new HashSet<string> { "preco", "precoUnitario", "quantidade", "estoque" };
 
-builder.Services.AddControllers().ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = contexto =>
+// Número escrito como texto ("5") seria aceito em silêncio; Strict recusa.
+builder.Services.AddControllers(o =>
+    o.ModelBindingMessageProvider.SetMissingRequestBodyRequiredValueAccessor(() => ErrosDeEntrada.MensagemCorpoVazio))
+    .AddJsonOptions(o => o.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict)
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = contexto =>
 {
     var logger = contexto.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
-    foreach (var (campo, erro) in contexto.ModelState
-        .Where(e => camposNumericos.Contains(e.Key))
-        .SelectMany(e => e.Value!.Errors.Select(er => (e.Key, er.ErrorMessage))))
-        logger.LogWarning("Valor recusado. Rota {Rota}, campo {Campo}: {Motivo}.",
-            contexto.HttpContext.Request.Path, campo, erro);
+    foreach (var (chave, entrada) in contexto.ModelState
+        .Where(e => camposNumericos.Contains(ErrosDeEntrada.NomeDoCampo(e.Key))))
+        foreach (var erro in entrada!.Errors)
+            logger.LogWarning("Valor recusado. Rota {Rota}, campo {Campo}: {Motivo}.",
+                contexto.HttpContext.Request.Path, ErrosDeEntrada.NomeDoCampo(chave), ErrosDeEntrada.Mensagem(chave, erro));
 
     var problema = contexto.HttpContext.RequestServices.GetRequiredService<ProblemDetailsFactory>()
-        .CreateValidationProblemDetails(contexto.HttpContext, contexto.ModelState);
+        .CreateValidationProblemDetails(contexto.HttpContext, ErrosDeEntrada.Traduzir(contexto.ModelState));
     return new BadRequestObjectResult(problema);
 });
 builder.Services.AddDocumentacaoApi();
@@ -56,7 +61,8 @@ app.Use(async (contexto, proximo) =>
 app.UseHttpLogging();
 app.UseCors();
 
-if (app.Environment.IsDevelopment())
+// Fora do desenvolvimento, o Swagger só aparece quando ligado de propósito.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Habilitado"))
     app.UsarSwagger();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }))

@@ -44,6 +44,42 @@ public class ErrosIntegracaoTests(BancoClientesFixture banco)
         var r = await Http.PostAsync("/api/produtos", conteudo);
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("O corpo do pedido não é um JSON válido.", await r.PrimeiraMensagemDeErroAsync());
+    }
+
+    [Fact]
+    public async Task CorpoVazio_RecusaComMensagemEmPortugues()
+    {
+        var r = await Http.PostAsync("/api/produtos", new StringContent("", Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("Envie o corpo do pedido em JSON.", await r.PrimeiraMensagemDeErroAsync());
+    }
+
+    [Fact]
+    public async Task CnpjComoNumero_PedeTextoEntreAspas()
+    {
+        var conteudo = new StringContent("{\"cnpj\": 11222333000181, \"nome\": \"Ana\", \"email\": \"ana@exemplo.com\"}", Encoding.UTF8, "application/json");
+
+        var r = await Http.PostAsync("/api/clientes", conteudo);
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("Envie o CNPJ como texto, entre aspas.", await r.PrimeiraMensagemDeErroAsync());
+    }
+
+    [Fact]
+    public async Task TipoErradoNoCampo_NaoVazaDetalheInternoNemChaveRequest()
+    {
+        var conteudo = new StringContent("{\"nome\": \"X\", \"preco\": \"abc\", \"estoque\": 1}", Encoding.UTF8, "application/json");
+
+        var r = await Http.PostAsync("/api/produtos", conteudo);
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var corpo = await r.Content.ReadAsStringAsync();
+        Assert.Equal("Valor inválido no campo preco.", await r.PrimeiraMensagemDeErroAsync());
+        Assert.DoesNotContain("could not be converted", corpo);
+        Assert.DoesNotContain("Vendas.Api", corpo);
+        Assert.DoesNotContain("\"request\"", corpo);
     }
 
     [Fact]

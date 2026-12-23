@@ -92,6 +92,7 @@ public sealed class BancoProdutosFixture() : BancoFixture("Produtos");
 public sealed class BancoPedidosFixture() : BancoFixture("Pedidos");
 public sealed class BancoItensFixture() : BancoFixture("Itens");
 public sealed class BancoRepositoriosFixture() : BancoFixture("Repositorios");
+public sealed class BancoRelatoriosFixture() : BancoFixture("Relatorios");
 
 [CollectionDefinition("Banco Clientes")]
 public sealed class ColecaoClientes : ICollectionFixture<BancoClientesFixture>;
@@ -107,3 +108,6 @@ public sealed class ColecaoItens : ICollectionFixture<BancoItensFixture>;
 
 [CollectionDefinition("Banco Repositorios")]
 public sealed class ColecaoRepositorios : ICollectionFixture<BancoRepositoriosFixture>;
+
+[CollectionDefinition("Banco Relatorios")]
+public sealed class ColecaoRelatorios : ICollectionFixture<BancoRelatoriosFixture>;

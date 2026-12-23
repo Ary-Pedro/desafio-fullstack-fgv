@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Vendas.Api.Dtos;
 using Vendas.Api.Models;
 using Xunit;
@@ -140,6 +141,52 @@ public class PedidosIntegracaoTests(BancoPedidosFixture banco)
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains("Data inicial maior que a data final.", await r.TextosAsync());
+    }
+
+    [Theory]
+    [InlineData("?dataInicio=31/02/2026")]
+    [InlineData("?dataFim=12/23/2026")]
+    [InlineData("?dataInicio=2026-1-5")]
+    [InlineData("?dataFim=abc")]
+    public async Task DataForaDosFormatosAceitos_RecusaComMensagem(string query)
+    {
+        var r = await ListarAsync(query);
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("Data inválida. Use dd/mm/aaaa ou aaaa-mm-dd.", await r.PrimeiraMensagemDeErroAsync());
+    }
+
+    [Theory]
+    [InlineData("?dataInicio=01/06/2030&dataFim=10/06/2030")]
+    [InlineData("?dataInicio=2030-06-01&dataFim=10/06/2030")]
+    public async Task DataBrasileiraOuIso_EhAceita(string query)
+    {
+        var r = await ListarAsync(query);
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("?dataInicio=&dataFim=")]
+    [InlineData("?dataInicio=2026-12-01&dataFim=2026-12-31")]
+    public async Task DataVaziaOuEmAaaaMmDd_NaoRecusa(string query)
+    {
+        var r = await ListarAsync(query);
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+    }
+
+    [Fact]
+    public async Task DocumentoOpenApi_MostraFiltrosComoData()
+    {
+        using var doc = JsonDocument.Parse(await (await Http.GetAsync("/openapi/v1.json")).Content.ReadAsStringAsync());
+        var parametros = doc.RootElement.GetProperty("paths").GetProperty("/api/pedidos").GetProperty("get").GetProperty("parameters");
+
+        foreach (var nome in new[] { "dataInicio", "dataFim" })
+        {
+            var parametro = parametros.EnumerateArray().Single(p => p.GetProperty("name").GetString() == nome);
+            Assert.Equal("date", parametro.GetProperty("schema").GetProperty("format").GetString());
+        }
     }
 
     [Fact]

@@ -29,6 +29,13 @@ public static class ApiHttp
         return textos;
     }
 
+    // Primeira mensagem de "errors", a que o front mostra.
+    public static async Task<string> PrimeiraMensagemDeErroAsync(this HttpResponseMessage resposta)
+    {
+        using var doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        return doc.RootElement.GetProperty("errors").EnumerateObject().First().Value[0].GetString()!;
+    }
+
     public static async Task<ClienteResponse> CriarClienteAsync(HttpClient http, string cnpj,
         string nome = "Cliente Teste", string email = "cliente@exemplo.com")
     {
@@ -58,6 +65,17 @@ public static class ApiHttp
     public static Task<HttpResponseMessage> AlterarItemAsync(HttpClient http, int codPedido, int codProduto, int quantidade, decimal preco) =>
         http.PutAsJsonAsync($"/api/pedidos/{codPedido}/itens/{codProduto}", new AlterarItemRequest(quantidade, preco), Json);
 
-    public static async Task<ProdutoResponse> ProdutoAsync(HttpClient http, int codProduto) =>
-        (await (await http.GetAsync("/api/produtos")).LerAsync<List<ProdutoResponse>>()).Single(p => p.CodProduto == codProduto);
+    // Percorre as páginas até achar o produto, porque a listagem é paginada.
+    public static async Task<ProdutoResponse> ProdutoAsync(HttpClient http, int codProduto)
+    {
+        for (var pagina = 1; ; pagina++)
+        {
+            var lista = await (await http.GetAsync($"/api/produtos?page={pagina}&pageSize=100")).LerAsync<PaginaResponse<ProdutoResponse>>();
+            var achado = lista.Itens.FirstOrDefault(p => p.CodProduto == codProduto);
+            if (achado is not null)
+                return achado;
+            if (pagina * lista.PageSize >= lista.Total)
+                throw new InvalidOperationException($"Produto {codProduto} não encontrado na listagem.");
+        }
+    }
 }

@@ -23,6 +23,10 @@ public static class Limites
 
     public const int EstoqueMaximo = 1_000_000;
     public const string MensagemEstoque = "Estoque deve estar entre 0 e 1.000.000.";
+    public const string MensagemEstoqueMaximo = "O estoque passaria do máximo de 1.000.000 unidades.";
+
+    public const int BuscaTamanho = 150;
+    public const string MensagemBusca = "Busca deve ter até 150 caracteres.";
 
     public const int PaginaMaxima = 1_000_000;
     public const string MensagemPagina = "Página deve estar entre 1 e 1.000.000.";

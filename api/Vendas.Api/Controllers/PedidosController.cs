@@ -27,12 +27,12 @@ public class PedidosController(IPedidoService pedidos, IItemPedidoService itens)
     [HttpGet]
     [Tags("Pedidos")]
     [EndpointSummary("Consultar pedidos")]
-    [EndpointDescription("Filtros opcionais por período (aaaa-mm-dd) e cliente, com paginação.")]
+    [EndpointDescription("Filtros opcionais por período (dd/mm/aaaa ou aaaa-mm-dd) e cliente, com paginação.")]
     [ProducesResponseType<PaginaResponse<PedidoResumoResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Listar(
-        [FromQuery] DateOnly? dataInicio,
-        [FromQuery] DateOnly? dataFim,
+        [FromQuery][ModelBinder(typeof(DataDoFiltroBinder))] DateOnly? dataInicio,
+        [FromQuery][ModelBinder(typeof(DataDoFiltroBinder))] DateOnly? dataFim,
         [FromQuery] int? codCliente,
         [FromQuery][Range(1, Limites.PaginaMaxima, ErrorMessage = Limites.MensagemPagina)] int page = 1,
         [FromQuery][Range(1, Limites.TamanhoPaginaMaximo, ErrorMessage = Limites.MensagemTamanhoPagina)] int pageSize = 20,

@@ -56,8 +56,8 @@ public class RepositoriosIntegracaoTests(BancoRepositoriosFixture banco)
 
         var criado = await repo.InserirAsync(Produto.Criar("Repo Produto", 19.99m, 8), default);
 
-        var lista = await repo.ListarAsync(default);
-        var item = Assert.Single(lista, p => p.CodProduto == criado.CodProduto);
+        var lista = await repo.ListarAsync(criado.Nome, 1, 100, default);
+        var item = Assert.Single(lista.Itens, p => p.CodProduto == criado.CodProduto);
         Assert.Equal(19.99m, item.Preco);
         Assert.Equal(8, item.Estoque);
     }

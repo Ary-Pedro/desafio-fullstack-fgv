@@ -52,8 +52,17 @@ public sealed class FakeBanco
 
 public sealed class FakeClienteRepository(FakeBanco banco) : IClienteRepository
 {
-    public Task<IReadOnlyList<ClienteResponse>> ListarAsync(CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<ClienteResponse>>(banco.Clientes.Values.OrderBy(c => c.Nome).ToList());
+    public Task<PaginaResponse<ClienteResponse>> ListarAsync(string? busca, int page, int pageSize, CancellationToken ct)
+    {
+        var filtrados = banco.Clientes.Values
+            .Where(c => busca is null || c.Nome.Contains(busca, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(c => c.Nome).ThenBy(c => c.CodCliente).ToList();
+        var itens = filtrados.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        return Task.FromResult(new PaginaResponse<ClienteResponse>(itens, filtrados.Count, page, pageSize));
+    }
+
+    public Task<ClienteResponse?> ObterAsync(int codCliente, CancellationToken ct) =>
+        Task.FromResult(banco.Clientes.TryGetValue(codCliente, out var c) ? c : null);
 
     public Task<ClienteResponse> InserirAsync(Cliente cliente, CancellationToken ct)
     {
@@ -68,9 +77,28 @@ public sealed class FakeClienteRepository(FakeBanco banco) : IClienteRepository
 
 public sealed class FakeProdutoRepository(FakeBanco banco) : IProdutoRepository
 {
-    public Task<IReadOnlyList<ProdutoResponse>> ListarAsync(CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<ProdutoResponse>>(banco.Produtos.Values
-            .OrderBy(p => p.Nome).Select(p => new ProdutoResponse(p.CodProduto, p.Nome, p.Preco, p.Estoque)).ToList());
+    public Task<PaginaResponse<ProdutoResponse>> ListarAsync(string? busca, int page, int pageSize, CancellationToken ct)
+    {
+        var filtrados = banco.Produtos.Values
+            .Where(p => busca is null || p.Nome.Contains(busca, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.Nome).ThenBy(p => p.CodProduto)
+            .Select(p => new ProdutoResponse(p.CodProduto, p.Nome, p.Preco, p.Estoque)).ToList();
+        var itens = filtrados.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        return Task.FromResult(new PaginaResponse<ProdutoResponse>(itens, filtrados.Count, page, pageSize));
+    }
+
+    // Mesmo teto do UPDATE do repositório real: sem atualizar quando passaria de Limites.EstoqueMaximo.
+    public Task<ProdutoResponse?> SomarEstoqueAsync(int codProduto, int quantidade, CancellationToken ct)
+    {
+        if (!banco.Produtos.TryGetValue(codProduto, out var p) || p.Estoque + quantidade > Limites.EstoqueMaximo)
+            return Task.FromResult<ProdutoResponse?>(null);
+        banco.Produtos[codProduto] = p with { Estoque = p.Estoque + quantidade };
+        var atual = banco.Produtos[codProduto];
+        return Task.FromResult<ProdutoResponse?>(new ProdutoResponse(atual.CodProduto, atual.Nome, atual.Preco, atual.Estoque));
+    }
+
+    public Task<bool> ExisteAsync(int codProduto, CancellationToken ct) =>
+        Task.FromResult(banco.Produtos.ContainsKey(codProduto));
 
     public Task<ProdutoResponse> InserirAsync(Produto produto, CancellationToken ct)
     {

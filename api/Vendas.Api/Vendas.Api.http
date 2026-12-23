@@ -4,7 +4,11 @@ GET {{Vendas.Api_HostAddress}}/health
 
 ###
 
-GET {{Vendas.Api_HostAddress}}/api/clientes
+GET {{Vendas.Api_HostAddress}}/api/clientes?busca=Cliente&page=1&pageSize=20
+
+###
+
+GET {{Vendas.Api_HostAddress}}/api/clientes/1
 
 ###
 
@@ -19,7 +23,7 @@ Content-Type: application/json
 
 ###
 
-GET {{Vendas.Api_HostAddress}}/api/produtos
+GET {{Vendas.Api_HostAddress}}/api/produtos?busca=Monitor&page=1&pageSize=20
 
 ###
 
@@ -43,6 +47,15 @@ Content-Type: application/json
 
 {
   "cnpj": "11222333000181"
+}
+
+###
+
+POST {{Vendas.Api_HostAddress}}/api/produtos/1/estoque
+Content-Type: application/json
+
+{
+  "quantidade": 10
 }
 
 ###
@@ -72,6 +85,14 @@ Content-Type: application/json
 ###
 
 DELETE {{Vendas.Api_HostAddress}}/api/pedidos/1/itens/1
+
+###
+
+POST {{Vendas.Api_HostAddress}}/api/relatorios/vendas-diarias?dataInicio=2026-12-01&dataFim=2026-12-31
+
+###
+
+GET {{Vendas.Api_HostAddress}}/api/relatorios/vendas-diarias?dataInicio=2026-12-01&dataFim=2026-12-31
 
 ###
 

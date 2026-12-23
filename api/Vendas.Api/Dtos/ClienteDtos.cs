@@ -11,7 +11,8 @@ public record CriarClienteRequest(
     [StringLength(Limites.NomeTamanho, ErrorMessage = Limites.MensagemNomeTamanho)]
     string Nome,
     [Required(ErrorMessage = "E-mail é obrigatório.")]
-    [EmailAddress(ErrorMessage = "E-mail inválido.")]
+    // O domínio precisa de ao menos um ponto ([EmailAddress] aceitaria "a@b"). Espaços nas pontas são aparados depois.
+    [RegularExpression(@"^\s*[^@\s]+@[^@\s.]+(\.[^@\s.]+)+\s*$", ErrorMessage = "E-mail inválido.")]
     [StringLength(Limites.EmailTamanho, ErrorMessage = Limites.MensagemEmailTamanho)]
     string Email);
 
