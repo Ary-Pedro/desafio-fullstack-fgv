@@ -10,15 +10,13 @@ Expor os cadastros, pedidos e itens do sistema por HTTP, com SQL Server e Dapper
 
 **Hoje**
 
-- Projeto `Vendas.Api` compila.
-- Sobe na porta 5080.
-- Em desenvolvimento, publica o documento OpenAPI em `/openapi/v1.json`.
-- Pastas `Controllers`, `Services`, `Repositories`, `Models` e `Dtos`, ainda vazias.
+- Base do projeto: banco criado ao iniciar (só em desenvolvimento), erros em `ProblemDetails`, modelos, DTOs e rotas no Swagger.
+- `GET /api/pedidos/{id}` funciona. As demais rotas respondem 500 (`Erro interno.`) até serem implementadas.
+- `GET /health` responde 200.
 
 **Planejado** (ver [TODO.md](TODO.md))
 
 - Rotas de clientes, produtos, pedidos e itens, com estoque e valor total.
-- Banco SQL Server criado ao iniciar, em desenvolvimento.
 - Entrada de estoque e resumo de vendas (funções extras).
 
 **Fora do escopo**
@@ -28,22 +26,27 @@ Expor os cadastros, pedidos e itens do sistema por HTTP, com SQL Server e Dapper
 
 ## Como rodar
 
-Pré-requisito: SDK do .NET 10 ou superior, ou Visual Studio 2026.
+Pré-requisito: Visual Studio 2026 ou SDK do .NET 10 ou superior. O Visual Studio 2022 não compila .NET 10. O SQL Server LocalDB já vem com o Visual Studio.
 
 **Visual Studio**
 
-1. Abra `api/Vendas.slnx`.
-2. Aperte F5. O perfil `http` sobe a API em `http://localhost:5080`.
-
-Nota: abra `api/Vendas.slnx` (não a pasta) e escolha o perfil `http`. Se a janela mostrar a porta 5000, o perfil não foi usado. A página inicial da API ainda não existe; acesse `/openapi/v1.json`.
+1. Abra `api/Vendas.slnx` (não a pasta).
+2. Escolha o perfil `http` e aperte F5. A API sobe em `http://localhost:5080` e abre o Swagger em `/swagger`.
+3. O banco `Vendas` é criado na primeira execução, com as tabelas de `db/schema.sql`.
 
 **Terminal**
 
 1. Na raiz do repositório, rode `dotnet build api/Vendas.slnx`.
 2. Rode `dotnet run --project api/Vendas.Api`.
-3. Abra `http://localhost:5080/openapi/v1.json`.
+3. Abra `http://localhost:5080/swagger`.
 
-O banco SQL Server (LocalDB) ainda não é usado.
+**Outro SQL Server**
+
+Defina `ConnectionStrings__Vendas` com a string de conexão antes de subir a API. O padrão é `Server=(localdb)\MSSQLLocalDB;Database=Vendas;Integrated Security=true;TrustServerCertificate=true;Connect Timeout=60`.
+
+**Banco na mão**
+
+`db/schema.sql` cria as tabelas. Para rodar sem a criação automática, defina `Banco__CriarAoIniciar=false`.
 
 ## Planejamento e entregas
 
