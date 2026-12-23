@@ -18,10 +18,63 @@ public record PedidoCabecalho(int CodPedido, DateTimeOffset DataPedido, decimal 
 
 public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
 {
-    public Task<int?> InserirPorCnpjAsync(string cnpj, CancellationToken ct) => throw new NotImplementedException();
+    public async Task<int?> InserirPorCnpjAsync(string cnpj, CancellationToken ct)
+    {
+        const string sql = """
+            INSERT INTO Pedido (CodCliente)
+            OUTPUT INSERTED.CodPedido
+            SELECT CodCliente FROM Cliente WHERE CNPJ = @Cnpj;
+            """;
 
-    public Task<PaginaResponse<PedidoResumoResponse>> ListarAsync(DateTimeOffset? inicio,
-        DateTimeOffset? fimExclusivo, int? codCliente, int page, int pageSize, CancellationToken ct) => throw new NotImplementedException();
+        await using var conexao = await fabrica.OpenAsync(ct);
+        return await conexao.QuerySingleOrDefaultAsync<int?>(new CommandDefinition(sql,
+            new { Cnpj = new DbString { Value = cnpj, IsAnsi = true, IsFixedLength = true, Length = 14 } },
+            cancellationToken: ct));
+    }
+
+    public async Task<PaginaResponse<PedidoResumoResponse>> ListarAsync(DateTimeOffset? inicio,
+        DateTimeOffset? fimExclusivo, int? codCliente, int page, int pageSize, CancellationToken ct)
+    {
+        var filtros = new List<string>();
+        var parametros = new DynamicParameters();
+        if (inicio is not null)
+        {
+            filtros.Add("p.DataPedido >= @Inicio");
+            parametros.Add("Inicio", inicio);
+        }
+        if (fimExclusivo is not null)
+        {
+            filtros.Add("p.DataPedido < @FimExclusivo");
+            parametros.Add("FimExclusivo", fimExclusivo);
+        }
+        if (codCliente is not null)
+        {
+            filtros.Add("p.CodCliente = @CodCliente");
+            parametros.Add("CodCliente", codCliente);
+        }
+        // Só trechos fixos entram no SQL; os valores vão por parâmetro.
+        var where = filtros.Count == 0 ? "" : "WHERE " + string.Join(" AND ", filtros);
+        parametros.Add("Offset", (page - 1) * pageSize);
+        parametros.Add("PageSize", pageSize);
+
+        var sql = $"""
+            SELECT COUNT(*) FROM Pedido p {where};
+
+            SELECT p.CodPedido, c.Nome AS NomeCliente, c.CNPJ AS Cnpj, p.DataPedido, p.ValorTotal
+            FROM Pedido p
+            JOIN Cliente c ON c.CodCliente = p.CodCliente
+            {where}
+            ORDER BY p.DataPedido DESC, p.CodPedido DESC
+            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+            """;
+
+        await using var conexao = await fabrica.OpenAsync(ct);
+        using var multi = await conexao.QueryMultipleAsync(new CommandDefinition(sql, parametros, cancellationToken: ct));
+
+        var total = await multi.ReadSingleAsync<int>();
+        var itens = (await multi.ReadAsync<PedidoResumoResponse>()).ToList();
+        return new PaginaResponse<PedidoResumoResponse>(itens, total, page, pageSize);
+    }
 
     public async Task<PedidoResponse?> ObterAsync(int codPedido, CancellationToken ct)
     {
