@@ -19,12 +19,12 @@ public class AmbienteIntegracaoTests
     [Theory]
     [InlineData("/swagger/index.html")]
     [InlineData("/openapi/v1.json")]
-    public async Task EmProducao_SwaggerFicaDesligado(string rota)
+    public async Task EmProducao_SwaggerFicaLigado(string rota)
     {
         await using var api = EmProducao("https://vendas.exemplo.com");
         using var http = api.CreateClient();
 
-        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync(rota)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await http.GetAsync(rota)).StatusCode);
     }
 
     [Theory]
