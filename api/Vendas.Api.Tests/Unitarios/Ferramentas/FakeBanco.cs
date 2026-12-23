@@ -121,7 +121,7 @@ public sealed class FakePedidoRepository(FakeBanco banco) : IPedidoRepository
     public int Listagens { get; private set; }
     public Exception? FalhaAoLer { get; init; }
 
-    public Task<int?> InserirPorCnpjAsync(string cnpj, CancellationToken ct)
+    public Task<int?> InserirPorCnpjAsync(DbTransaction tx, string cnpj, CancellationToken ct)
     {
         InseridosPorCnpj++;
         var cliente = banco.Clientes.Values.FirstOrDefault(c => c.Cnpj == cnpj);

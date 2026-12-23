@@ -7,7 +7,7 @@ namespace Vendas.Api.Repositories;
 
 public interface IPedidoRepository
 {
-    Task<int?> InserirPorCnpjAsync(string cnpj, CancellationToken ct);
+    Task<int?> InserirPorCnpjAsync(DbTransaction tx, string cnpj, CancellationToken ct);
     Task<PaginaResponse<PedidoResumoResponse>> ListarAsync(DateTimeOffset? inicio,
         DateTimeOffset? fimExclusivo, int? codCliente, int page, int pageSize, CancellationToken ct);
     Task<PedidoResponse?> ObterAsync(int codPedido, CancellationToken ct);
@@ -23,7 +23,7 @@ public record PedidoCabecalho(int CodPedido, DateTimeOffset DataPedido, decimal 
 public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
 {
     // Procura o cliente e cria o pedido em um comando só. Se o CNPJ não tiver cadastro, nada é criado e devolve null.
-    public async Task<int?> InserirPorCnpjAsync(string cnpj, CancellationToken ct)
+    public Task<int?> InserirPorCnpjAsync(DbTransaction tx, string cnpj, CancellationToken ct)
     {
         const string sql = """
             INSERT INTO Pedido (CodCliente)
@@ -31,11 +31,10 @@ public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
             SELECT CodCliente FROM Cliente WHERE CNPJ = @Cnpj;
             """;
 
-        await using var conexao = await fabrica.OpenAsync(ct);
         // O CNPJ vai com o mesmo tipo da coluna, CHAR(14). Com outro tipo, o SQL Server poderia deixar de usar o índice.
-        return await conexao.QuerySingleOrDefaultAsync<int?>(new CommandDefinition(sql,
+        return tx.Connection!.QuerySingleOrDefaultAsync<int?>(new CommandDefinition(sql,
             new { Cnpj = new DbString { Value = cnpj, IsAnsi = true, IsFixedLength = true, Length = 14 } },
-            cancellationToken: ct));
+            transaction: tx, cancellationToken: ct));
     }
 
     public async Task<PaginaResponse<PedidoResumoResponse>> ListarAsync(DateTimeOffset? inicio,
@@ -106,7 +105,9 @@ public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
             SELECT i.CodProduto, pr.Nome AS NomeProduto, i.Quantidade, i.PrecoUnitario,
                    i.Quantidade * i.PrecoUnitario AS Subtotal, pr.Estoque
             FROM ItensPedido i
-            JOIN Produto pr ON pr.CodProduto = i.CodProduto
+            -- Lê o produto sem esperar quem o está alterando. Sem isto, dois pedidos com os mesmos produtos poderiam
+            -- ficar um esperando o outro. O estoque lido aqui só aparece na tela: quem decide a venda é a baixa do estoque.
+            JOIN Produto pr WITH (READUNCOMMITTED) ON pr.CodProduto = i.CodProduto
             WHERE i.CodPedido = @CodPedido
             ORDER BY pr.Nome;
             """;

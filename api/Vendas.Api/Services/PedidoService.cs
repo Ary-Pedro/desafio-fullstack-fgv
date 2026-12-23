@@ -1,3 +1,4 @@
+using Vendas.Api.Data;
 using Vendas.Api.Dtos;
 using Vendas.Api.Errors;
 using Vendas.Api.Models;
@@ -13,15 +14,21 @@ public interface IPedidoService
     Task<PedidoResponse> ObterAsync(int codPedido, CancellationToken ct);
 }
 
-public class PedidoService(IPedidoRepository repositorio) : IPedidoService
+public class PedidoService(IDbConnectionFactory fabrica, IPedidoRepository repositorio) : IPedidoService
 {
     // O pedido começa vazio. Os itens são incluídos depois, e cada um já baixa o estoque.
     public async Task<PedidoResponse> CriarAsync(CriarPedidoRequest request, CancellationToken ct)
     {
-        var codPedido = await repositorio.InserirPorCnpjAsync(Cnpj.NormalizarOuErro(request.Cnpj), ct)
+        var cnpj = Cnpj.NormalizarOuErro(request.Cnpj);
+        await using var conexao = await fabrica.OpenAsync(ct);
+        await using var tx = await conexao.BeginTransactionAsync(ct);
+        var codPedido = await repositorio.InserirPorCnpjAsync(tx, cnpj, ct)
             ?? throw new DomainException(TipoErro.NaoEncontrado, "Cliente não cadastrado para este CNPJ.");
-
-        return await ObterAsync(codPedido, ct);
+        // Lê o pedido antes de confirmar a transação. Se a leitura falhar, nada é gravado, e tentar de novo não cria outro pedido.
+        var pedido = await repositorio.ObterAsync(tx, codPedido, ct)
+            ?? throw Pedido.NaoEncontrado();
+        await tx.CommitAsync(CancellationToken.None);
+        return pedido;
     }
 
     public Task<PaginaResponse<PedidoResumoResponse>> ListarAsync(DateOnly? dataInicio, DateOnly? dataFim,

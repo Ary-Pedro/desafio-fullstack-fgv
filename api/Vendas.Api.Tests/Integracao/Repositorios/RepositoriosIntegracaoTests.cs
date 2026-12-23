@@ -66,8 +66,10 @@ public class RepositoriosIntegracaoTests(BancoRepositoriosFixture banco)
     public async Task PedidoRepository_CnpjSemCliente_DevolveNulo()
     {
         var repo = new PedidoRepository(Fabrica());
+        await using var conexao = await Fabrica().OpenAsync(default);
+        await using var tx = await conexao.BeginTransactionAsync(default);
 
-        Assert.Null(await repo.InserirPorCnpjAsync(CnpjGerador.Proximo(), default));
+        Assert.Null(await repo.InserirPorCnpjAsync(tx, CnpjGerador.Proximo(), default));
         Assert.Null(await repo.ObterAsync(2147483000, default));
     }
 
@@ -78,8 +80,13 @@ public class RepositoriosIntegracaoTests(BancoRepositoriosFixture banco)
         var pedidos = new PedidoRepository(Fabrica());
         var cnpj = CnpjGerador.Proximo();
         var cliente = await clientes.InserirAsync(Cliente.Criar(cnpj, "Paginado", "pg@exemplo.com"), default);
-        for (var i = 0; i < 3; i++)
-            await pedidos.InserirPorCnpjAsync(cnpj, default);
+        await using (var conexao = await Fabrica().OpenAsync(default))
+        await using (var tx = await conexao.BeginTransactionAsync(default))
+        {
+            for (var i = 0; i < 3; i++)
+                await pedidos.InserirPorCnpjAsync(tx, cnpj, default);
+            await tx.CommitAsync();
+        }
 
         var pagina1 = await pedidos.ListarAsync(null, null, cliente.CodCliente, 1, 2, default);
         var pagina2 = await pedidos.ListarAsync(null, null, cliente.CodCliente, 2, 2, default);

@@ -41,7 +41,7 @@ O Swagger fica ligado também em produção, para que qualquer pessoa consiga te
 
 O estoque baixa quando um item entra no pedido e volta quando sai. Como não existe a etapa de finalizar o pedido, isso impede vender a mesma unidade duas vezes.
 
-Cada alteração de item grava estoque, item e total na mesma transação, e a resposta é lida antes de confirmá-la: se algo falhar, nada fica gravado. O pedido e o produto ficam travados enquanto ela roda, e o estoque só baixa se houver saldo, então duas pessoas pedindo a última unidade resultam em uma venda e um aviso.
+Abrir um pedido e alterar um item seguem a mesma regra: tudo é gravado em uma transação, e a resposta é lida antes de confirmá-la. Se algo falhar, nada fica gravado. Na alteração de item, o pedido e o produto ficam travados até o fim, e o estoque só baixa se houver saldo, então duas pessoas pedindo a última unidade resultam em uma venda e um aviso. O estoque dos outros itens do pedido é lido sem esperar por ninguém, porque só aparece na tela. Assim, dois pedidos com os mesmos produtos não travam um ao outro.
 
 O valor total é sempre calculado no servidor. Um valor acima do limite do sistema (preço, quantidade ou total) é recusado com uma mensagem clara e registrado no log. Os limites de entrada ficam em um só lugar, `Models/Limites.cs`.
 

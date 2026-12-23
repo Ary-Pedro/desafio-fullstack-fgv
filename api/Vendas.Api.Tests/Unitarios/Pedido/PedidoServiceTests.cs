@@ -16,7 +16,7 @@ public class PedidoServiceTests
         foreach (var cnpj in cnpjsCadastrados)
             clientes.InserirAsync(Vendas.Api.Models.Cliente.Criar(cnpj, "Cliente", "c@exemplo.com"), default).Wait();
         var repo = new FakePedidoRepository(banco);
-        return (banco, repo, new PedidoService(repo));
+        return (banco, repo, new PedidoService(new FakeConexaoFabrica(banco), repo));
     }
 
     [Fact]
@@ -67,6 +67,21 @@ public class PedidoServiceTests
         Assert.Equal(TipoErro.Validacao, erro.Tipo);
         Assert.Equal("CNPJ inválido.", erro.Message);
         Assert.Equal(0, repo.InseridosPorCnpj);
+    }
+
+    [Fact]
+    public async Task FalhaAoLerOPedidoAberto_NaoGravaNada()
+    {
+        var (banco, _, _) = Montar("11222333000181");
+        var repo = new FakePedidoRepository(banco) { FalhaAoLer = new InvalidOperationException("Conexão caiu.") };
+        var servico = new PedidoService(new FakeConexaoFabrica(banco), repo);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            servico.CriarAsync(new CriarPedidoRequest("11222333000181"), default));
+
+        Assert.Equal(1, repo.InseridosPorCnpj);
+        Assert.Empty(banco.Pedidos);
+        Assert.Equal(0, banco.Commits);
     }
 
     [Fact]
