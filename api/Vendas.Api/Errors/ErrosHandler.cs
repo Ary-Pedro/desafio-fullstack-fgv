@@ -23,6 +23,9 @@ public class ErrosHandler(ILogger<ErrosHandler> logger) : IExceptionHandler
 
         if (status == StatusCodes.Status500InternalServerError)
             logger.LogError(exception, "Erro não tratado.");
+        if (exception is DomainException { Campo: not null } limitado)
+            logger.LogWarning("Valor recusado por limite. Rota {Rota}, campo {Campo}, limite {Limite}.",
+                httpContext.Request.Path, limitado.Campo, limitado.Limite);
 
         await Results.Problem(detail: mensagem, statusCode: status).ExecuteAsync(httpContext);
         return true;

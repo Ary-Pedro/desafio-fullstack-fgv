@@ -17,10 +17,7 @@ public class PedidoService(IPedidoRepository repositorio) : IPedidoService
 {
     public async Task<PedidoResponse> CriarAsync(CriarPedidoRequest r, CancellationToken ct)
     {
-        if (!Cnpj.Validar(r.Cnpj))
-            throw new DomainException(TipoErro.Validacao, "CNPJ inválido.");
-
-        var codPedido = await repositorio.InserirPorCnpjAsync(Cnpj.Normalizar(r.Cnpj), ct)
+        var codPedido = await repositorio.InserirPorCnpjAsync(Cnpj.NormalizarOuErro(r.Cnpj), ct)
             ?? throw new DomainException(TipoErro.NaoEncontrado, "Cliente não cadastrado para este CNPJ.");
 
         return await ObterAsync(codPedido, ct);
@@ -49,6 +46,6 @@ public class PedidoService(IPedidoRepository repositorio) : IPedidoService
     public async Task<PedidoResponse> ObterAsync(int codPedido, CancellationToken ct)
     {
         var pedido = await repositorio.ObterAsync(codPedido, ct);
-        return pedido ?? throw new DomainException(TipoErro.NaoEncontrado, "Pedido não encontrado.");
+        return pedido ?? throw Pedido.NaoEncontrado();
     }
 }

@@ -1,3 +1,4 @@
+using Vendas.Api.Models;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Vendas.Api.Dtos;
@@ -26,8 +27,8 @@ public class PedidosController(IPedidoService pedidos, IItemPedidoService itens)
         [FromQuery] DateOnly? dataInicio,
         [FromQuery] DateOnly? dataFim,
         [FromQuery] int? codCliente,
-        [FromQuery][Range(1, 1000000, ErrorMessage = "Página deve estar entre 1 e 1.000.000.")] int page = 1,
-        [FromQuery][Range(1, 100, ErrorMessage = "Tamanho da página deve estar entre 1 e 100.")] int pageSize = 20,
+        [FromQuery][Range(1, Limites.PaginaMaxima, ErrorMessage = Limites.MensagemPagina)] int page = 1,
+        [FromQuery][Range(1, Limites.TamanhoPaginaMaximo, ErrorMessage = Limites.MensagemTamanhoPagina)] int pageSize = 20,
         CancellationToken ct = default) =>
         Ok(await pedidos.ListarAsync(dataInicio, dataFim, codCliente, page, pageSize, ct));
 

@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.HttpLogging;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Swashbuckle.AspNetCore.SwaggerUI;
 using Vendas.Api.Data;
 using Vendas.Api.Errors;
@@ -6,8 +8,21 @@ using Vendas.Api.Repositories;
 using Vendas.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+var camposNumericos = new HashSet<string> { "Preco", "PrecoUnitario", "Quantidade", "Estoque" };
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = contexto =>
+{
+    var logger = contexto.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
+    foreach (var (campo, erro) in contexto.ModelState
+        .Where(e => camposNumericos.Contains(e.Key))
+        .SelectMany(e => e.Value!.Errors.Select(er => (e.Key, er.ErrorMessage))))
+        logger.LogWarning("Valor recusado. Rota {Rota}, campo {Campo}: {Motivo}.",
+            contexto.HttpContext.Request.Path, campo, erro);
+
+    var problema = contexto.HttpContext.RequestServices.GetRequiredService<ProblemDetailsFactory>()
+        .CreateValidationProblemDetails(contexto.HttpContext, contexto.ModelState);
+    return new BadRequestObjectResult(problema);
+});
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ErrosHandler>();

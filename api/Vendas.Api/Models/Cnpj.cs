@@ -1,3 +1,5 @@
+using Vendas.Api.Errors;
+
 namespace Vendas.Api.Models;
 
 // CNPJ alfanumérico (2026) ou numérico: o valor de cada caractere é ASCII - 48 no cálculo dos dígitos.
@@ -9,6 +11,9 @@ public static class Cnpj
     public static string Normalizar(string cnpj) =>
         new(cnpj.Where(c => !char.IsWhiteSpace(c) && c is not ('.' or '/' or '-')).Select(char.ToUpperInvariant).ToArray());
 
+    public static string NormalizarOuErro(string cnpj) =>
+        Validar(cnpj) ? Normalizar(cnpj) : throw new DomainException(TipoErro.Validacao, "CNPJ inválido.");
+
     public static bool Validar(string cnpj)
     {
         var n = Normalizar(cnpj);
@@ -19,8 +24,6 @@ public static class Cnpj
 
         return Digito(n, Pesos1) == n[12] - '0' && Digito(n, Pesos2) == n[13] - '0';
     }
-
-    public static bool Validar(long cnpj) => Validar(cnpj.ToString("D14"));
 
     private static int Digito(string n, int[] pesos)
     {

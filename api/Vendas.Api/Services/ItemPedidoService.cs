@@ -53,7 +53,7 @@ public class ItemPedidoService(IDbConnectionFactory fabrica, IPedidoRepository p
 
     private async Task<Pedido> CarregarPedidoAsync(DbTransaction tx, int codPedido, CancellationToken ct) =>
         await repositorio.CarregarTravadoAsync(tx, codPedido, ct)
-        ?? throw new DomainException(TipoErro.NaoEncontrado, "Pedido não encontrado.");
+        ?? throw Pedido.NaoEncontrado();
 
     private async Task<Produto> ObterProdutoAsync(DbTransaction tx, int codProduto, CancellationToken ct) =>
         await repositorio.ObterProdutoAsync(tx, codProduto, ct)
@@ -65,7 +65,7 @@ public class ItemPedidoService(IDbConnectionFactory fabrica, IPedidoRepository p
             return;
 
         var atual = await ObterProdutoAsync(tx, codProduto, ct);
-        throw new DomainException(TipoErro.Conflito, $"Estoque insuficiente para {atual.Nome}: disponível {atual.Estoque}.");
+        throw atual.EstoqueInsuficiente();
     }
 
     private async Task<PedidoResponse> FinalizarAsync(DbTransaction tx, Pedido pedido, CancellationToken ct)
@@ -73,6 +73,6 @@ public class ItemPedidoService(IDbConnectionFactory fabrica, IPedidoRepository p
         await repositorio.AtualizarTotalAsync(tx, pedido.CodPedido, pedido.ValorTotal, ct);
         await tx.CommitAsync(CancellationToken.None);
         return await pedidos.ObterAsync(pedido.CodPedido, ct)
-            ?? throw new DomainException(TipoErro.NaoEncontrado, "Pedido não encontrado.");
+            ?? throw Pedido.NaoEncontrado();
     }
 }

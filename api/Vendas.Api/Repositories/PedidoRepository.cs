@@ -86,7 +86,7 @@ public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
             WHERE p.CodPedido = @CodPedido;
 
             SELECT i.CodProduto, pr.Nome AS NomeProduto, i.Quantidade, i.PrecoUnitario,
-                   i.Quantidade * i.PrecoUnitario AS Subtotal
+                   i.Quantidade * i.PrecoUnitario AS Subtotal, pr.Estoque
             FROM ItensPedido i
             JOIN Produto pr ON pr.CodProduto = i.CodProduto
             WHERE i.CodPedido = @CodPedido
