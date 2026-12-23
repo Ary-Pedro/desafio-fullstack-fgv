@@ -7,6 +7,9 @@ namespace Vendas.Api.Data;
 // A API só chama isto com Banco:CriarAoIniciar=true, usado em desenvolvimento.
 public static class BancoInicializador
 {
+    // Em disco lento, criar o banco passa dos 30 segundos que cada comando tem por padrão, e a API não subiria.
+    private const int LimiteSegundos = 300;
+
     public static async Task GarantirAsync(string connectionString, CancellationToken ct = default)
     {
         var nome = new SqlConnectionStringBuilder(connectionString).InitialCatalog;
@@ -29,13 +32,13 @@ public static class BancoInicializador
                     SET @sql = N'ALTER DATABASE ' + QUOTENAME(@Nome) + N' SET READ_COMMITTED_SNAPSHOT ON';
                     EXEC sp_executesql @sql;
                 END
-                """, new { Nome = nome }, cancellationToken: ct));
+                """, new { Nome = nome }, commandTimeout: LimiteSegundos, cancellationToken: ct));
         }
 
         await using var banco = new SqlConnection(connectionString);
         await banco.OpenAsync(ct);
 
         var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "db", "schema.sql"), ct);
-        await banco.ExecuteAsync(new CommandDefinition(script, cancellationToken: ct));
+        await banco.ExecuteAsync(new CommandDefinition(script, commandTimeout: LimiteSegundos, cancellationToken: ct));
     }
 }
