@@ -96,7 +96,7 @@ O banco começa vazio, então siga esta ordem.
 
 **Gerar o resumo de vendas**
 
-10. O resumo por dia e produto não tem tela. No Swagger, abra **Resumo de vendas**: use `POST` para gerar o período e `GET` para consultar.
+10. O resumo por dia e produto é um extra, que o enunciado não pede, e não tem tela. No Swagger, abra **Resumo de vendas**: use `POST` para gerar o período e `GET` para consultar.
 
 Vale experimentar também o que o sistema recusa: CNPJ repetido ou inválido, e quantidade acima do estoque.
 
@@ -145,7 +145,7 @@ O mesmo código roda em três ambientes. Só a configuração muda:
 | | Desenvolvimento | Testes | Produção |
 |---|---|---|---|
 | Para que serve | Programar na própria máquina | Conferir o sistema automaticamente, na máquina e no GitHub Actions | Publicar em uma hospedagem |
-| Banco | `Vendas`, criado pela API no LocalDB ou no SQL Server do Docker | `VendasTeste_*` e `VendasE2E`, usados só pelos testes | SQL Server da hospedagem, criado antes com [schema.sql](api/db/schema.sql) |
+| Banco | `Vendas`, criado pela API no LocalDB ou no SQL Server do Docker | `VendasTeste_*` e `VendasE2E`, usados só pelos testes | SQL Server da hospedagem, criado antes como explica o [README da API](api/README.md#publicar) |
 | Configuração | `appsettings.Development.json` e, com Docker, o [compose.yaml](compose.yaml) | A de desenvolvimento, com o banco trocado | Variáveis de ambiente |
 | Front | Servidor de desenvolvimento ou, com Docker, build de produção | Build de produção no GitHub Actions | Build de produção |
 

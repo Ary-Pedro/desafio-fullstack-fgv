@@ -29,11 +29,20 @@ Os campos e as respostas de cada rota estão no Swagger, em `/swagger`, que fica
 
 As tabelas estão em `db/schema.sql`. Em desenvolvimento, a API cria o banco e roda esse script sozinha.
 
-Para usar outro SQL Server, defina a variável `ConnectionStrings__Vendas`. Para criar o banco à mão, rode o script e defina `Banco__CriarAoIniciar=false`.
+Para usar outro SQL Server, defina a variável `ConnectionStrings__Vendas`.
+
+Para criar o banco à mão, são dois passos, porque o script cria só as tabelas. Sem o nome do banco no segundo comando, elas iriam parar no `master`. Na pasta raiz, com o nome do seu servidor:
+
+```
+sqlcmd -S SERVIDOR -E -Q "CREATE DATABASE Vendas"
+sqlcmd -S SERVIDOR -E -d Vendas -i api/db/schema.sql
+```
+
+O `-E` entra com o usuário do Windows; para usuário e senha, troque por `-U` e `-P`. Depois, defina `Banco__CriarAoIniciar=false`.
 
 ## Publicar
 
-Fora do desenvolvimento, a API não cria o banco: rode `db/schema.sql` no SQL Server da hospedagem antes. A configuração vem de variáveis de ambiente:
+Fora do desenvolvimento, a API não cria o banco. Antes de publicar, crie um banco vazio na hospedagem e rode `db/schema.sql` dentro dele. A configuração vem de variáveis de ambiente:
 
 | Variável | Para quê |
 |---|---|
