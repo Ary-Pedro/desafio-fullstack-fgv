@@ -119,6 +119,7 @@ public sealed class FakePedidoRepository(FakeBanco banco) : IPedidoRepository
     public int UltimaPagina { get; private set; }
     public int UltimoTamanho { get; private set; }
     public int Listagens { get; private set; }
+    public Exception? FalhaAoLer { get; init; }
 
     public Task<int?> InserirPorCnpjAsync(string cnpj, CancellationToken ct)
     {
@@ -144,7 +145,10 @@ public sealed class FakePedidoRepository(FakeBanco banco) : IPedidoRepository
     }
 
     public Task<PedidoResponse?> ObterAsync(int codPedido, CancellationToken ct) =>
-        Task.FromResult(Montar(codPedido));
+        FalhaAoLer is null ? Task.FromResult(Montar(codPedido)) : throw FalhaAoLer;
+
+    public Task<PedidoResponse?> ObterAsync(DbTransaction tx, int codPedido, CancellationToken ct) =>
+        ObterAsync(codPedido, ct);
 
     internal PedidoResponse? Montar(int codPedido)
     {

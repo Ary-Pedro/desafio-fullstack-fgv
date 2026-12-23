@@ -9,32 +9,32 @@ namespace Vendas.Api.Services;
 
 public interface IItemPedidoService
 {
-    Task<PedidoResponse> AdicionarAsync(int codPedido, AdicionarItemRequest r, CancellationToken ct);
-    Task<PedidoResponse> AlterarAsync(int codPedido, int codProduto, AlterarItemRequest r, CancellationToken ct);
+    Task<PedidoResponse> AdicionarAsync(int codPedido, AdicionarItemRequest request, CancellationToken ct);
+    Task<PedidoResponse> AlterarAsync(int codPedido, int codProduto, AlterarItemRequest request, CancellationToken ct);
     Task<PedidoResponse> RemoverAsync(int codPedido, int codProduto, CancellationToken ct);
 }
 
 public class ItemPedidoService(IDbConnectionFactory fabrica, IPedidoRepository pedidos, IItemPedidoRepository repositorio) : IItemPedidoService
 {
-    public async Task<PedidoResponse> AdicionarAsync(int codPedido, AdicionarItemRequest r, CancellationToken ct)
+    public async Task<PedidoResponse> AdicionarAsync(int codPedido, AdicionarItemRequest request, CancellationToken ct)
     {
         await using var conexao = await fabrica.OpenAsync(ct);
         await using var tx = await conexao.BeginTransactionAsync(ct);
         var pedido = await CarregarPedidoAsync(tx, codPedido, ct);
-        var produto = await ObterProdutoAsync(tx, r.CodProduto, ct);
-        var item = pedido.AdicionarItem(produto, r.Quantidade);
+        var produto = await ObterProdutoAsync(tx, request.CodProduto, ct);
+        var item = pedido.AdicionarItem(produto, request.Quantidade);
         await AjustarEstoqueOuErroAsync(tx, produto.CodProduto, item.Quantidade, ct);
         await repositorio.InserirItemAsync(tx, item, ct);
         return await FinalizarAsync(tx, pedido, ct);
     }
 
-    public async Task<PedidoResponse> AlterarAsync(int codPedido, int codProduto, AlterarItemRequest r, CancellationToken ct)
+    public async Task<PedidoResponse> AlterarAsync(int codPedido, int codProduto, AlterarItemRequest request, CancellationToken ct)
     {
         await using var conexao = await fabrica.OpenAsync(ct);
         await using var tx = await conexao.BeginTransactionAsync(ct);
         var pedido = await CarregarPedidoAsync(tx, codPedido, ct);
         var produto = await ObterProdutoAsync(tx, codProduto, ct);
-        var diferenca = pedido.AlterarItem(produto, r.Quantidade, r.PrecoUnitario);
+        var diferenca = pedido.AlterarItem(produto, request.Quantidade, request.PrecoUnitario);
         await AjustarEstoqueOuErroAsync(tx, codProduto, diferenca, ct);
         await repositorio.AtualizarItemAsync(tx, pedido.Itens.Single(i => i.CodProduto == codProduto), ct);
         return await FinalizarAsync(tx, pedido, ct);
@@ -71,8 +71,10 @@ public class ItemPedidoService(IDbConnectionFactory fabrica, IPedidoRepository p
     private async Task<PedidoResponse> FinalizarAsync(DbTransaction tx, Pedido pedido, CancellationToken ct)
     {
         await repositorio.AtualizarTotalAsync(tx, pedido.CodPedido, pedido.ValorTotal, ct);
-        await tx.CommitAsync(CancellationToken.None);
-        return await pedidos.ObterAsync(pedido.CodPedido, ct)
+        // Lido antes do commit e na mesma conexão: se a leitura falhar, nada foi gravado, e o erro é verdadeiro.
+        var resposta = await pedidos.ObterAsync(tx, pedido.CodPedido, ct)
             ?? throw Pedido.NaoEncontrado();
+        await tx.CommitAsync(CancellationToken.None);
+        return resposta;
     }
 }

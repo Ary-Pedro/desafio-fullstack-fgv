@@ -36,6 +36,7 @@ public class ItemPedidoRepository : IItemPedidoRepository
             "SELECT CodProduto, Nome, Preco, Estoque FROM Produto WITH (UPDLOCK) WHERE CodProduto = @CodProduto",
             new { CodProduto = codProduto }, transaction: tx, cancellationToken: ct));
 
+    // Sem teto na devolução: recusar a remoção de um item por excesso de estoque seria pior. O teto é regra da entrada.
     public async Task<bool> AjustarEstoqueAsync(DbTransaction tx, int codProduto, int diferenca, CancellationToken ct)
     {
         var linhas = await tx.Connection!.ExecuteAsync(new CommandDefinition(

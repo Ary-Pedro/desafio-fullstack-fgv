@@ -262,4 +262,19 @@ public class ItemPedidoServiceTests
         public Task AtualizarTotalAsync(System.Data.Common.DbTransaction tx, int codPedido, decimal valorTotal, CancellationToken ct) =>
             interno.AtualizarTotalAsync(tx, codPedido, valorTotal, ct);
     }
+
+    [Fact]
+    public async Task FalhaAoLerOPedidoAlterado_NaoGravaNada()
+    {
+        var c = Montar();
+        var pedidos = new FakePedidoRepository(c.Banco) { FalhaAoLer = new InvalidOperationException("Conexão caiu.") };
+        var servico = new ItemPedidoService(c.Fabrica, pedidos, new FakeItemPedidoRepository(c.Banco));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            servico.AdicionarAsync(CodPedido, new AdicionarItemRequest(1, 2), default));
+
+        Assert.Empty(c.Banco.Itens);
+        Assert.Equal(5, c.Banco.Produtos[1].Estoque);
+        Assert.Equal(0, c.Banco.Commits);
+    }
 }

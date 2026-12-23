@@ -7,7 +7,7 @@ namespace Vendas.Api.Services;
 
 public interface IPedidoService
 {
-    Task<PedidoResponse> CriarAsync(CriarPedidoRequest r, CancellationToken ct);
+    Task<PedidoResponse> CriarAsync(CriarPedidoRequest request, CancellationToken ct);
     Task<PaginaResponse<PedidoResumoResponse>> ListarAsync(DateOnly? dataInicio, DateOnly? dataFim,
         int? codCliente, int page, int pageSize, CancellationToken ct);
     Task<PedidoResponse> ObterAsync(int codPedido, CancellationToken ct);
@@ -15,9 +15,9 @@ public interface IPedidoService
 
 public class PedidoService(IPedidoRepository repositorio) : IPedidoService
 {
-    public async Task<PedidoResponse> CriarAsync(CriarPedidoRequest r, CancellationToken ct)
+    public async Task<PedidoResponse> CriarAsync(CriarPedidoRequest request, CancellationToken ct)
     {
-        var codPedido = await repositorio.InserirPorCnpjAsync(Cnpj.NormalizarOuErro(r.Cnpj), ct)
+        var codPedido = await repositorio.InserirPorCnpjAsync(Cnpj.NormalizarOuErro(request.Cnpj), ct)
             ?? throw new DomainException(TipoErro.NaoEncontrado, "Cliente não cadastrado para este CNPJ.");
 
         return await ObterAsync(codPedido, ct);

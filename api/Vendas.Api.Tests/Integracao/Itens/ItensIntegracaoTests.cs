@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Data.SqlClient;
 using Vendas.Api.Dtos;
 using Vendas.Api.Models;
 using Xunit;
@@ -296,5 +297,27 @@ public class ItensIntegracaoTests(BancoItensFixture banco)
         var final = await (await Http.GetAsync($"/api/pedidos/{pedido.CodPedido}")).LerAsync<PedidoResponse>();
         Assert.Equal(2, final.Itens.Count);
         Assert.Equal(300m, final.ValorTotal);
+    }
+
+    [Fact]
+    public async Task InclusoesSimultaneasComPoucasConexoes_RespondemSemErro()
+    {
+        // Se cada inclusão precisasse de duas conexões, todas esperariam por uma que nenhuma devolve.
+        var poucas = new SqlConnectionStringBuilder(banco.ConnectionString) { MaxPoolSize = 2, ConnectTimeout = 5 };
+        await using var api = new VendasFactory(poucas.ConnectionString);
+        using var http = api.CreateClient();
+        var produto = await CriarProdutoAsync(Http, 10m, 5, nome: "Pool pequeno");
+        var pedidos = new List<PedidoResponse>();
+        for (var i = 0; i < 5; i++)
+        {
+            var cnpj = CnpjGerador.Proximo();
+            await CriarClienteAsync(Http, cnpj);
+            pedidos.Add(await CriarPedidoAsync(Http, cnpj));
+        }
+
+        var respostas = await Task.WhenAll(pedidos.Select(p => AdicionarItemAsync(http, p.CodPedido, produto.CodProduto, 1)));
+
+        Assert.All(respostas, r => Assert.Equal(HttpStatusCode.Created, r.StatusCode));
+        Assert.Equal(0, (await ProdutoAsync(Http, produto.CodProduto)).Estoque);
     }
 }

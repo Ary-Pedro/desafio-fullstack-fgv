@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Dapper;
 using Vendas.Api.Data;
 using Vendas.Api.Dtos;
@@ -10,6 +11,7 @@ public interface IPedidoRepository
     Task<PaginaResponse<PedidoResumoResponse>> ListarAsync(DateTimeOffset? inicio,
         DateTimeOffset? fimExclusivo, int? codCliente, int page, int pageSize, CancellationToken ct);
     Task<PedidoResponse?> ObterAsync(int codPedido, CancellationToken ct);
+    Task<PedidoResponse?> ObterAsync(DbTransaction tx, int codPedido, CancellationToken ct);
 }
 
 // Linha do cabeçalho do pedido; o Dapper preenche o record pelo nome das colunas (aliases).
@@ -78,6 +80,15 @@ public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
 
     public async Task<PedidoResponse?> ObterAsync(int codPedido, CancellationToken ct)
     {
+        await using var conexao = await fabrica.OpenAsync(ct);
+        return await LerAsync(conexao, null, codPedido, ct);
+    }
+
+    public Task<PedidoResponse?> ObterAsync(DbTransaction tx, int codPedido, CancellationToken ct) =>
+        LerAsync(tx.Connection!, tx, codPedido, ct);
+
+    private static async Task<PedidoResponse?> LerAsync(DbConnection conexao, DbTransaction? tx, int codPedido, CancellationToken ct)
+    {
         const string sql = """
             SELECT p.CodPedido, p.DataPedido, p.ValorTotal,
                    c.CodCliente, c.CNPJ AS Cnpj, c.Nome, c.Email, c.DataCadastro
@@ -93,9 +104,8 @@ public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
             ORDER BY pr.Nome;
             """;
 
-        await using var conexao = await fabrica.OpenAsync(ct);
         using var multi = await conexao.QueryMultipleAsync(
-            new CommandDefinition(sql, new { CodPedido = codPedido }, cancellationToken: ct));
+            new CommandDefinition(sql, new { CodPedido = codPedido }, transaction: tx, cancellationToken: ct));
 
         var cabecalho = await multi.ReadSingleOrDefaultAsync<PedidoCabecalho>();
         if (cabecalho is null)
