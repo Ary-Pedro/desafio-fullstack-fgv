@@ -1,0 +1,63 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Vendas.Api.Dtos;
+
+namespace Vendas.Api.Tests.Integracao;
+
+public static class ApiHttp
+{
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public static async Task<T> LerAsync<T>(this HttpResponseMessage resposta) =>
+        (await resposta.Content.ReadFromJsonAsync<T>(Json))!;
+
+    // Todos os textos do corpo (detail, title e mensagens de "errors"), já sem escape JSON.
+    public static async Task<List<string>> TextosAsync(this HttpResponseMessage resposta)
+    {
+        using var doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        var textos = new List<string>();
+        void Coletar(JsonElement e)
+        {
+            switch (e.ValueKind)
+            {
+                case JsonValueKind.String: textos.Add(e.GetString()!); break;
+                case JsonValueKind.Array: foreach (var i in e.EnumerateArray()) Coletar(i); break;
+                case JsonValueKind.Object: foreach (var p in e.EnumerateObject()) Coletar(p.Value); break;
+            }
+        }
+        Coletar(doc.RootElement);
+        return textos;
+    }
+
+    public static async Task<ClienteResponse> CriarClienteAsync(HttpClient http, string cnpj,
+        string nome = "Cliente Teste", string email = "cliente@exemplo.com")
+    {
+        var r = await http.PostAsJsonAsync("/api/clientes", new CriarClienteRequest(cnpj, nome, email), Json);
+        r.EnsureSuccessStatusCode();
+        return await r.LerAsync<ClienteResponse>();
+    }
+
+    public static async Task<ProdutoResponse> CriarProdutoAsync(HttpClient http, decimal preco, int estoque,
+        string nome = "Produto Teste")
+    {
+        var r = await http.PostAsJsonAsync("/api/produtos", new CriarProdutoRequest(nome, preco, estoque), Json);
+        r.EnsureSuccessStatusCode();
+        return await r.LerAsync<ProdutoResponse>();
+    }
+
+    public static async Task<PedidoResponse> CriarPedidoAsync(HttpClient http, string cnpj)
+    {
+        var r = await http.PostAsJsonAsync("/api/pedidos", new CriarPedidoRequest(cnpj), Json);
+        r.EnsureSuccessStatusCode();
+        return await r.LerAsync<PedidoResponse>();
+    }
+
+    public static Task<HttpResponseMessage> AdicionarItemAsync(HttpClient http, int codPedido, int codProduto, int quantidade) =>
+        http.PostAsJsonAsync($"/api/pedidos/{codPedido}/itens", new AdicionarItemRequest(codProduto, quantidade), Json);
+
+    public static Task<HttpResponseMessage> AlterarItemAsync(HttpClient http, int codPedido, int codProduto, int quantidade, decimal preco) =>
+        http.PutAsJsonAsync($"/api/pedidos/{codPedido}/itens/{codProduto}", new AlterarItemRequest(quantidade, preco), Json);
+
+    public static async Task<ProdutoResponse> ProdutoAsync(HttpClient http, int codProduto) =>
+        (await (await http.GetAsync("/api/produtos")).LerAsync<List<ProdutoResponse>>()).Single(p => p.CodProduto == codProduto);
+}
