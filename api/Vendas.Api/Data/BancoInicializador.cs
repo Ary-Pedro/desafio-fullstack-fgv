@@ -3,12 +3,14 @@ using Microsoft.Data.SqlClient;
 
 namespace Vendas.Api.Data;
 
-// Só com Banco:CriarAoIniciar=true (desenvolvimento). Cria o banco se faltar e aplica db/schema.sql, que é idempotente.
+// Cria o banco, se ele ainda não existir, e aplica db/schema.sql.
+// A API só chama isto com Banco:CriarAoIniciar=true, usado em desenvolvimento.
 public static class BancoInicializador
 {
     public static async Task GarantirAsync(string connectionString, CancellationToken ct = default)
     {
         var nome = new SqlConnectionStringBuilder(connectionString).InitialCatalog;
+        // Conecta no master porque o banco do projeto pode ainda não existir.
         var masterCs = new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "master" }.ConnectionString;
 
         await using (var master = new SqlConnection(masterCs))
@@ -16,11 +18,14 @@ public static class BancoInicializador
             await master.ExecuteAsync(new CommandDefinition("""
                 IF DB_ID(@Nome) IS NULL
                 BEGIN
+                    -- CREATE DATABASE não aceita parâmetro, então o nome entra no texto do comando.
+                    -- QUOTENAME protege esse nome contra injeção de SQL.
                     DECLARE @sql NVARCHAR(400) = N'CREATE DATABASE ' + QUOTENAME(@Nome);
                     EXEC sp_executesql @sql;
+                    -- Sem isto, o banco é fechado quando ninguém está usando, e a consulta seguinte demora mais.
                     SET @sql = N'ALTER DATABASE ' + QUOTENAME(@Nome) + N' SET AUTO_CLOSE OFF';
                     EXEC sp_executesql @sql;
-                    -- Consultas leem a última versão commitada sem esperar as gravações; a baixa de estoque usa UPDLOCK e UPDATE, que continuam bloqueando.
+                    -- Quem consulta não espera quem está gravando: lê a última versão confirmada dos dados.
                     SET @sql = N'ALTER DATABASE ' + QUOTENAME(@Nome) + N' SET READ_COMMITTED_SNAPSHOT ON';
                     EXEC sp_executesql @sql;
                 END
