@@ -8,7 +8,7 @@ import {
   mascaraQuantidade,
   paraNumero,
   paraQuantidade,
-} from "@/lib/masks";
+} from "@/lib/mascaras";
 
 describe("Cadastrar produto: máscara do preço", () => {
   it("os dígitos viram centavos, sem vírgula digitada", () => {

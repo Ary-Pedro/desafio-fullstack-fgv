@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatarQuantidade, mascaraMoeda, mascaraQuantidade, paraQuantidade } from "@/lib/masks";
+import { formatarQuantidade, mascaraMoeda, mascaraQuantidade, paraQuantidade } from "@/lib/mascaras";
 import { itemSchema } from "@/lib/schemas";
 import type { Item } from "@/lib/types";
 

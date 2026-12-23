@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cnpjValido, mascaraCnpj } from "@/lib/masks";
+import { cnpjValido, mascaraCnpj } from "@/lib/mascaras";
 
 describe("Cadastrar cliente: validação do CNPJ", () => {
   it("aceita CNPJ numérico válido com e sem máscara", () => {

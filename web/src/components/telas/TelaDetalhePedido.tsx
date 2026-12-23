@@ -3,7 +3,7 @@
 import { TopoPedido } from "@/components/pedido/TopoPedido";
 import { Button } from "@/components/ui/Button";
 import { usePedido } from "@/hooks/usePedido";
-import { formatarData, formatarMoeda, formatarQuantidade, mascaraCnpj } from "@/lib/masks";
+import { formatarData, formatarMoeda, formatarQuantidade, mascaraCnpj } from "@/lib/mascaras";
 
 export function TelaDetalhePedido({ codPedido }: { codPedido: number }) {
   const { pedido, carregando, erro } = usePedido(codPedido);

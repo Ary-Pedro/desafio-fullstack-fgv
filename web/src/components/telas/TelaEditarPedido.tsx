@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PainelProdutos } from "@/components/produtos/PainelProdutos";
 import { TopoPedido } from "@/components/pedido/TopoPedido";
 import { useEdicaoPedido } from "@/hooks/useEdicaoPedido";
-import { formatarMoeda } from "@/lib/masks";
+import { formatarMoeda } from "@/lib/mascaras";
 import type { Item } from "@/lib/types";
 
 export function TelaEditarPedido({ codPedido }: { codPedido: number }) {

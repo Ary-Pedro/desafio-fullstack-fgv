@@ -35,23 +35,23 @@ export function mascaraMoeda(texto: string): string {
 }
 
 // Limites iguais aos da API (Models/Limites.cs).
-export const TETO_PRECO = 9999999.99;
-export const TETO_QUANTIDADE = 100000;
-export const TETO_ESTOQUE = 1000000;
-export const TETO_BUSCA = 150;
+export const PRECO_MAXIMO = 9999999.99;
+export const QUANTIDADE_MAXIMA = 100000;
+export const ESTOQUE_MAXIMO = 1000000;
+export const BUSCA_TAMANHO = 150;
 
 // Texto abaixo do campo de quantidade: mostra o intervalo aceito, ou só o máximo quando ele é atingido.
 export function dicaQuantidade(texto: string, disponivel: number): string {
   if (disponivel < 1) return ""; // o produto já aparece como "Sem estoque"
-  const teto = formatarQuantidade(Math.min(disponivel, TETO_QUANTIDADE));
-  return texto === teto ? `Máx. ${teto}` : `1 a ${teto}`;
+  const maximo = formatarQuantidade(Math.min(disponivel, QUANTIDADE_MAXIMA));
+  return texto === maximo ? `Máx. ${maximo}` : `1 a ${maximo}`;
 }
 
 // Coloca o ponto de milhar ("100000" vira "100.000") e não deixa passar do máximo. Vazio ou 0 vira texto vazio.
 export function mascaraQuantidade(texto: string, maximo = Infinity): string {
   const digitos = texto.replace(/\D/g, "").replace(/^0+/, "");
   if (!digitos) return "";
-  return formatarQuantidade(Math.min(Number(digitos), maximo, TETO_QUANTIDADE));
+  return formatarQuantidade(Math.min(Number(digitos), maximo, QUANTIDADE_MAXIMA));
 }
 
 export function formatarQuantidade(numero: number): string {

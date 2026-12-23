@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cnpjValido, dicaQuantidade, formatarData, mascaraMoeda, mascaraQuantidade } from "@/lib/masks";
+import { cnpjValido, dicaQuantidade, formatarData, mascaraMoeda, mascaraQuantidade } from "@/lib/mascaras";
 
 describe("limites das máscaras", () => {
   // Cobre os restos 0, 1 e 2 da conta: com 0 ou 1, o dígito é 0; com 2, o dígito é 9.

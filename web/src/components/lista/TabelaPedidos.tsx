@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Paginacao } from "@/components/ui/Paginacao";
-import { formatarData, formatarMoeda, mascaraCnpj } from "@/lib/masks";
+import { formatarData, formatarMoeda, mascaraCnpj } from "@/lib/mascaras";
 import type { Pagina, PedidoResumo } from "@/lib/types";
 
 type Props = { pagina: Pagina<PedidoResumo>; aoMudarPagina: (page: number) => void };

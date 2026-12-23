@@ -1,6 +1,6 @@
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { Input } from "@/components/ui/Input";
-import { mascaraCnpj } from "@/lib/masks";
+import { mascaraCnpj } from "@/lib/mascaras";
 
 type Props<T extends FieldValues> = { control: Control<T>; name: Path<T>; label: string; placeholder?: string };
 

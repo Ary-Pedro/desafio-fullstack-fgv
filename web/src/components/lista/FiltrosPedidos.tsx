@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/Input";
 import { SelecaoComBusca, type Opcao } from "@/components/ui/SelecaoComBusca";
 import { useCliente } from "@/hooks/useCliente";
 import { api } from "@/lib/api";
-import { mascaraCnpj } from "@/lib/masks";
+import { mascaraCnpj } from "@/lib/mascaras";
 import type { Cliente, ConsultaPaginada, FiltroPedidos } from "@/lib/types";
 
 const opcaoDoCliente = (c: Cliente): Opcao => ({ valor: c.codCliente, rotulo: c.nome, detalhe: mascaraCnpj(c.cnpj) });

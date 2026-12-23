@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/Input";
 import type { useProdutos } from "@/hooks/useProdutos";
 import { useToast } from "@/hooks/useToast";
 import { api, mensagemDeErro } from "@/lib/api";
-import { formatarQuantidade, mascaraQuantidade, paraQuantidade, TETO_QUANTIDADE } from "@/lib/masks";
+import { formatarQuantidade, mascaraQuantidade, paraQuantidade, QUANTIDADE_MAXIMA } from "@/lib/mascaras";
 import type { Produto } from "@/lib/types";
 
 function LinhaEstoque({ produto, aoEntrar }: { produto: Produto; aoEntrar: () => void }) {
@@ -46,7 +46,7 @@ function LinhaEstoque({ produto, aoEntrar }: { produto: Produto; aoEntrar: () =>
           aria-label={`Unidades a dar entrada em ${produto.nome}`}
           inputMode="numeric"
           value={quantidade}
-          onChange={(e) => setQuantidade(mascaraQuantidade(e.target.value, TETO_QUANTIDADE))}
+          onChange={(e) => setQuantidade(mascaraQuantidade(e.target.value, QUANTIDADE_MAXIMA))}
           className="w-28 text-right"
         />
         <Button type="submit" variante="secondary" carregando={enviando} aria-disabled={!quantidade || undefined} className="mt-6">

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { dicaQuantidade, formatarMoeda, formatarQuantidade, mascaraQuantidade, paraQuantidade } from "@/lib/masks";
+import { dicaQuantidade, formatarMoeda, formatarQuantidade, mascaraQuantidade, paraQuantidade } from "@/lib/mascaras";
 import type { Produto } from "@/lib/types";
 
 type Props = {

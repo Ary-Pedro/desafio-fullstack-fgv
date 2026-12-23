@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/hooks/useToast";
 import { api, mensagemDeErro } from "@/lib/api";
-import { mascaraMoeda } from "@/lib/masks";
+import { mascaraMoeda } from "@/lib/mascaras";
 import { produtoSchema } from "@/lib/schemas";
 
 // No formulário os valores são texto e, depois de validados, viram número.

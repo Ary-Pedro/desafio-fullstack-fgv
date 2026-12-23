@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { cnpjValido, formatarQuantidade, paraNumero, paraQuantidade, TETO_ESTOQUE, TETO_PRECO, TETO_QUANTIDADE } from "./masks";
+import { cnpjValido, formatarQuantidade, paraNumero, paraQuantidade, ESTOQUE_MAXIMO, PRECO_MAXIMO, QUANTIDADE_MAXIMA } from "./mascaras";
 
 // Confere os dados na tela, para o erro aparecer antes do envio. A API confere tudo de novo.
 const precoSchema = z
   .string()
   .transform(paraNumero)
-  .refine((preco) => preco >= 0.01 && preco <= TETO_PRECO, "Preço deve estar entre 0,01 e 9.999.999,99.");
+  .refine((preco) => preco >= 0.01 && preco <= PRECO_MAXIMO, "Preço deve estar entre 0,01 e 9.999.999,99.");
 
 export const cnpjSchema = z.string().refine(cnpjValido, "CNPJ inválido.");
 
@@ -25,7 +25,7 @@ export const produtoSchema = z.object({
     // Aceita "1000" e "1.000". Em "1,5" ou "1.5", mostra o erro, em vez de entender 15.
     .regex(/^(\d+|\d{1,3}(\.\d{3})+)$/, "Estoque deve ser um número inteiro.")
     .transform(paraQuantidade)
-    .refine((n) => n <= TETO_ESTOQUE, `Estoque deve estar entre 0 e ${formatarQuantidade(TETO_ESTOQUE)}.`),
+    .refine((n) => n <= ESTOQUE_MAXIMO, `Estoque deve estar entre 0 e ${formatarQuantidade(ESTOQUE_MAXIMO)}.`),
 });
 
 export const itemSchema = z.object({
@@ -34,6 +34,6 @@ export const itemSchema = z.object({
     .string()
     .regex(/^\d+$/, "Quantidade deve ser um número inteiro.")
     .transform(Number)
-    .refine((n) => n >= 1 && n <= TETO_QUANTIDADE, `Quantidade deve estar entre 1 e ${formatarQuantidade(TETO_QUANTIDADE)}.`),
+    .refine((n) => n >= 1 && n <= QUANTIDADE_MAXIMA, `Quantidade deve estar entre 1 e ${formatarQuantidade(QUANTIDADE_MAXIMA)}.`),
   precoUnitario: precoSchema,
 });

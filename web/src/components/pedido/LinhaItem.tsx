@@ -4,7 +4,7 @@ import type { FocusEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useEdicaoItem } from "@/hooks/useEdicaoItem";
-import { dicaQuantidade, formatarMoeda } from "@/lib/masks";
+import { dicaQuantidade, formatarMoeda } from "@/lib/mascaras";
 import type { Item } from "@/lib/types";
 
 type Props = {

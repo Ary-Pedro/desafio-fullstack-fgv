@@ -2,7 +2,7 @@ import { Estado } from "@/components/ui/Estado";
 import { Input } from "@/components/ui/Input";
 import { Paginacao } from "@/components/ui/Paginacao";
 import type { useProdutos } from "@/hooks/useProdutos";
-import { TETO_BUSCA } from "@/lib/masks";
+import { BUSCA_TAMANHO } from "@/lib/mascaras";
 
 type Props = { catalogo: ReturnType<typeof useProdutos>; children: React.ReactNode };
 
@@ -11,7 +11,7 @@ export function PainelProdutos({ catalogo, children }: Props) {
   return (
     <>
       <div className="border-b border-borda px-5 py-4">
-        <Input label="Buscar produto" type="search" maxLength={TETO_BUSCA} value={busca} onChange={(e) => aoBuscar(e.target.value)} />
+        <Input label="Buscar produto" type="search" maxLength={BUSCA_TAMANHO} value={busca} onChange={(e) => aoBuscar(e.target.value)} />
       </div>
       <Estado
         carregando={carregando && !pagina}

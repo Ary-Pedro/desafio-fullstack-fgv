@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Paginacao } from "@/components/ui/Paginacao";
 import { useBuscaPaginada } from "@/hooks/useBuscaPaginada";
-import { TETO_BUSCA } from "@/lib/masks";
+import { BUSCA_TAMANHO } from "@/lib/mascaras";
 import type { ConsultaPaginada, Pagina } from "@/lib/types";
 
 export type Opcao = { valor: number; rotulo: string; detalhe?: string };
@@ -125,7 +125,7 @@ export function SelecaoComBusca({ label, rotuloTodos, nadaEncontrado, dicaBusca,
               aria-controls={`${id}-lista`}
               aria-activedescendant={ativo < itens.length ? `${id}-${ativo}` : undefined}
               autoComplete="off"
-              maxLength={TETO_BUSCA}
+              maxLength={BUSCA_TAMANHO}
               placeholder={dicaBusca}
               value={busca}
               onChange={(e) => {
