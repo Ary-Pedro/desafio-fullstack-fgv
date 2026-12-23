@@ -10,11 +10,10 @@ public record CriarPedidoRequest(
 
 public record PedidoResumoResponse(int CodPedido, string NomeCliente, string Cnpj, DateTimeOffset DataPedido, decimal ValorTotal);
 
+// O estoque vai junto para a tela saber até quanto a quantidade pode subir.
 public record ItemResponse(int CodProduto, string NomeProduto, int Quantidade, decimal PrecoUnitario, decimal Subtotal, int Estoque);
 
 public record PedidoResponse(int CodPedido, ClienteResponse Cliente, DateTimeOffset DataPedido, decimal ValorTotal, IReadOnlyList<ItemResponse> Itens);
-
-public record PaginaResponse<T>(IReadOnlyList<T> Itens, int Total, int Page, int PageSize);
 
 public record AdicionarItemRequest(
     [Range(1, int.MaxValue, ErrorMessage = "Produto inválido.")]

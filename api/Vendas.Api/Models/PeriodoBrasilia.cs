@@ -2,7 +2,8 @@ using Vendas.Api.Errors;
 
 namespace Vendas.Api.Models;
 
-// Dia de venda é o dia de Brasília: um pedido das 23:30 pertence ao próprio dia, mesmo que em UTC já seja o seguinte.
+// O dia da venda segue o horário de Brasília.
+// Um pedido feito às 23:30 conta naquele dia, mesmo que em UTC já seja o dia seguinte.
 public static class PeriodoBrasilia
 {
     private static readonly TimeZoneInfo Fuso = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
@@ -13,19 +14,20 @@ public static class PeriodoBrasilia
             throw new DomainException(TipoErro.Validacao, "Data inicial maior que a data final.");
     }
 
-    // Início inclusivo e fim exclusivo em meia-noite de Brasília. Null nos extremos do calendário, sem estourar DateTimeOffset.
+    // Vai da meia-noite do primeiro dia até a meia-noite seguinte ao último, que já não entra no período.
+    // Devolve null, que significa sem limite, quando não há data ou quando ela é a menor ou a maior que existe.
     public static (DateTimeOffset? Inicio, DateTimeOffset? FimExclusivo) Intervalo(DateOnly? dataInicio, DateOnly? dataFim)
     {
         Validar(dataInicio, dataFim);
-        var inicio = dataInicio is { } i && i != DateOnly.MinValue ? Meia(i) : (DateTimeOffset?)null;
-        var fimExclusivo = dataFim is { } f && f != DateOnly.MaxValue ? Meia(f.AddDays(1)) : (DateTimeOffset?)null;
+        var inicio = dataInicio is { } i && i != DateOnly.MinValue ? MeiaNoiteEmBrasilia(i) : (DateTimeOffset?)null;
+        var fimExclusivo = dataFim is { } f && f != DateOnly.MaxValue ? MeiaNoiteEmBrasilia(f.AddDays(1)) : (DateTimeOffset?)null;
         return (inicio, fimExclusivo);
     }
 
     public static DateOnly Dia(DateTimeOffset instante) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instante, Fuso).DateTime);
 
-    private static DateTimeOffset Meia(DateOnly dia)
+    private static DateTimeOffset MeiaNoiteEmBrasilia(DateOnly dia)
     {
         var local = dia.ToDateTime(TimeOnly.MinValue);
         return new DateTimeOffset(local, Fuso.GetUtcOffset(local));
