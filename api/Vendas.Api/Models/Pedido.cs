@@ -2,6 +2,7 @@ using Vendas.Api.Errors;
 
 namespace Vendas.Api.Models;
 
+// Regras do pedido e dos seus itens. Não acessa o banco: recebe os dados já carregados e devolve o que deve ser gravado.
 public class Pedido
 {
     private readonly List<ItemPedido> _itens;
@@ -16,10 +17,12 @@ public class Pedido
 
     public int CodPedido { get; }
     public IReadOnlyCollection<ItemPedido> Itens => _itens;
+    // Sempre calculado a partir dos itens, nunca recebido de quem chama a API.
     public decimal ValorTotal => _itens.Sum(i => i.Subtotal);
 
     public ItemPedido AdicionarItem(Produto produto, int quantidade)
     {
+        // O mesmo produto só aparece uma vez no pedido. Para levar mais unidades, altera-se a quantidade.
         if (_itens.Any(i => i.CodProduto == produto.CodProduto))
             throw new DomainException(TipoErro.Conflito, "Produto já está no pedido. Altere a quantidade.");
         if (quantidade > produto.Estoque)
@@ -31,7 +34,7 @@ public class Pedido
         return item;
     }
 
-    // Devolve a diferença de quantidade (nova - antiga), que o estoque absorve.
+    // Devolve quanto deve sair do estoque. De 2 para 5 unidades, saem 3. De 5 para 2, o resultado é -3, e 3 voltam.
     public int AlterarItem(Produto produto, int quantidade, decimal preco)
     {
         Produto.ValidarCasasDecimais(preco);
@@ -55,6 +58,7 @@ public class Pedido
         return item.Quantidade;
     }
 
+    // Avisa com uma mensagem clara, antes que o valor passe do que a coluna do banco suporta.
     private static void ValidarLimites(decimal totalSemItem, decimal subtotal)
     {
         var limite = Limites.ValorMaximo.ToString(System.Globalization.CultureInfo.InvariantCulture);

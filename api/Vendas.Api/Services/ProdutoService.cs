@@ -22,12 +22,13 @@ public class ProdutoService(IProdutoRepository repositorio) : IProdutoService
         var produto = await repositorio.SomarEstoqueAsync(codProduto, request.Quantidade!.Value, ct);
         if (produto is not null)
             return produto;
+        // Nada foi somado: ou o estoque passaria do máximo (409), ou o produto não existe (404).
         if (await repositorio.ExisteAsync(codProduto, ct))
             throw new DomainException(TipoErro.Conflito, Limites.MensagemEstoqueMaximo);
         throw Produto.NaoEncontrado();
     }
 
-    // Estoque só é anulável para o [Required] do DTO distinguir campo ausente de zero.
+    // No DTO, o estoque aceita null só para diferenciar "não enviado", que é erro, de zero, que é válido.
     public Task<ProdutoResponse> CriarAsync(CriarProdutoRequest request, CancellationToken ct) =>
         repositorio.InserirAsync(Produto.Criar(request.Nome, request.Preco, request.Estoque!.Value), ct);
 }

@@ -12,13 +12,15 @@ public interface IRelatorioVendasService
     Task<IReadOnlyList<VendaDiariaResponse>> ListarAsync(DateOnly dataInicio, DateOnly dataFim, CancellationToken ct);
 }
 
+// O resumo fica pronto em uma tabela, para a consulta não somar todos os itens a cada vez.
+// Por isso, ele precisa ser gerado de novo quando os pedidos mudam.
 public class RelatorioVendasService(IDbConnectionFactory fabrica, IRelatorioVendasRepository repositorio) : IRelatorioVendasService
 {
     public async Task<ResumoVendasResponse> GerarAsync(DateOnly dataInicio, DateOnly dataFim, CancellationToken ct)
     {
         var (inicio, fimExclusivo) = PeriodoBrasilia.Intervalo(dataInicio, dataFim);
 
-        // Serializável: a apagada e a recarga do período não podem ver pedidos pela metade.
+        // Serializable impede que os pedidos do período mudem enquanto o resumo é gerado.
         await using var conexao = await fabrica.OpenAsync(ct);
         await using var tx = await conexao.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var itens = await repositorio.ExtrairItensAsync(tx, inicio, fimExclusivo, ct);

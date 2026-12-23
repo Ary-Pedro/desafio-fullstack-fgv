@@ -15,6 +15,7 @@ public interface IPedidoService
 
 public class PedidoService(IPedidoRepository repositorio) : IPedidoService
 {
+    // O pedido começa vazio. Os itens são incluídos depois, e cada um já baixa o estoque.
     public async Task<PedidoResponse> CriarAsync(CriarPedidoRequest request, CancellationToken ct)
     {
         var codPedido = await repositorio.InserirPorCnpjAsync(Cnpj.NormalizarOuErro(request.Cnpj), ct)

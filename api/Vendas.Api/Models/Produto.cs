@@ -11,6 +11,7 @@ public record Produto(int CodProduto, string Nome, decimal Preco, int Estoque)
         return new Produto(0, nome.Trim(), preco, estoque);
     }
 
+    // Recusa o preço com mais de 2 casas decimais, porque o banco arredondaria sem avisar.
     public static void ValidarCasasDecimais(decimal preco)
     {
         if (preco != decimal.Round(preco, 2))

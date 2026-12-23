@@ -14,12 +14,15 @@ public interface IPedidoRepository
     Task<PedidoResponse?> ObterAsync(DbTransaction tx, int codPedido, CancellationToken ct);
 }
 
-// Linha do cabeçalho do pedido; o Dapper preenche o record pelo nome das colunas (aliases).
+// Dados do pedido e do cliente, sem os itens. O Dapper preenche cada campo com a coluna de mesmo nome.
 public record PedidoCabecalho(int CodPedido, DateTimeOffset DataPedido, decimal ValorTotal,
     int CodCliente, string Cnpj, string Nome, string Email, DateTimeOffset DataCadastro);
 
+// As consultas montam direto a resposta da API (DTO).
+// A classe Pedido só é usada para mudar itens, porque é lá que há regra de negócio.
 public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
 {
+    // Procura o cliente e cria o pedido em um comando só. Se o CNPJ não tiver cadastro, nada é criado e devolve null.
     public async Task<int?> InserirPorCnpjAsync(string cnpj, CancellationToken ct)
     {
         const string sql = """
@@ -29,6 +32,7 @@ public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
             """;
 
         await using var conexao = await fabrica.OpenAsync(ct);
+        // O CNPJ vai com o mesmo tipo da coluna, CHAR(14). Com outro tipo, o SQL Server poderia deixar de usar o índice.
         return await conexao.QuerySingleOrDefaultAsync<int?>(new CommandDefinition(sql,
             new { Cnpj = new DbString { Value = cnpj, IsAnsi = true, IsFixedLength = true, Length = 14 } },
             cancellationToken: ct));
@@ -54,12 +58,13 @@ public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
             filtros.Add("p.CodCliente = @CodCliente");
             parametros.Add("CodCliente", codCliente);
         }
-        // Só trechos fixos entram no SQL; os valores vão por parâmetro.
+        // No texto do SQL só entram trechos fixos. Os valores vão por parâmetro, o que evita injeção de SQL.
         var where = filtros.Count == 0 ? "" : "WHERE " + string.Join(" AND ", filtros);
         parametros.Add("Offset", (page - 1) * pageSize);
         parametros.Add("PageSize", pageSize);
 
         var sql = $"""
+            -- O total e os pedidos da página são buscados em uma única ida ao banco.
             SELECT COUNT(*) FROM Pedido p {where};
 
             SELECT p.CodPedido, c.Nome AS NomeCliente, c.CNPJ AS Cnpj, p.DataPedido, p.ValorTotal
@@ -84,6 +89,8 @@ public class PedidoRepository(IDbConnectionFactory fabrica) : IPedidoRepository
         return await LerAsync(conexao, null, codPedido, ct);
     }
 
+    // Versão para usar dentro de uma transação.
+    // Lê pela mesma conexão, então enxerga o que acabou de ser gravado e não abre uma segunda.
     public Task<PedidoResponse?> ObterAsync(DbTransaction tx, int codPedido, CancellationToken ct) =>
         LerAsync(tx.Connection!, tx, codPedido, ct);
 

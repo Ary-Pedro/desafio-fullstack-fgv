@@ -16,7 +16,7 @@ public interface IRelatorioVendasRepository
     Task<IReadOnlyList<VendaDiariaResponse>> ListarAsync(DateOnly inicio, DateOnly fim, CancellationToken ct);
 }
 
-// O Dapper lê DATE como DateTime; a conversão para DateOnly fica aqui, fora do DTO.
+// O Dapper lê a coluna DATE como DateTime. Este record recebe o valor assim, e a consulta o converte para DateOnly.
 public record VendaDiariaLinha(DateTime Data, int CodProduto, string NomeProduto, int Quantidade, decimal Valor);
 
 public class RelatorioVendasRepository(IDbConnectionFactory fabrica) : IRelatorioVendasRepository
@@ -48,6 +48,7 @@ public class RelatorioVendasRepository(IDbConnectionFactory fabrica) : IRelatori
         return itens.ToList();
     }
 
+    // Apaga o resumo anterior do período, para ele poder ser gerado de novo quantas vezes for preciso.
     public Task ApagarPeriodoAsync(DbTransaction tx, DateOnly inicio, DateOnly fim, CancellationToken ct) =>
         tx.Connection!.ExecuteAsync(new CommandDefinition(
             "DELETE FROM RelVendaDiaria WHERE Data >= @Inicio AND Data <= @Fim",
@@ -63,7 +64,8 @@ public class RelatorioVendasRepository(IDbConnectionFactory fabrica) : IRelatori
         foreach (var linha in linhas)
             tabela.Rows.Add(linha.Data.ToDateTime(TimeOnly.MinValue), linha.CodProduto, linha.Quantidade, linha.Valor);
 
-        // Carga em lote: um INSERT por linha leva segundos num período longo. CheckConstraints mantém FK e CHECK valendo.
+        // Grava todas as linhas de uma vez, porque um INSERT por linha levaria segundos em um período longo.
+        // CheckConstraints mantém as regras da tabela, que esse tipo de gravação ignora por padrão.
         using var copia = new SqlBulkCopy((SqlConnection)tx.Connection!, SqlBulkCopyOptions.CheckConstraints, (SqlTransaction)tx)
         {
             DestinationTableName = "RelVendaDiaria",

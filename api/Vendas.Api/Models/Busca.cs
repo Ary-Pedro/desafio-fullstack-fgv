@@ -1,12 +1,13 @@
 namespace Vendas.Api.Models;
 
+// Prepara o texto digitado na busca, do mesmo jeito para clientes e produtos.
 public static class Busca
 {
-    // Termo sem espaços nas pontas; vazio vira null, ou seja, sem filtro.
+    // Tira os espaços das pontas. Se não sobrar nada, devolve null, que significa sem filtro.
     public static string? Termo(string? busca) =>
         string.IsNullOrWhiteSpace(busca) ? null : busca.Trim();
 
-    // Para LIKE ... ESCAPE '\': %, _ e [ digitados pelo usuário valem como texto.
+    // %, _ e [ têm função especial no LIKE do SQL. Com a barra na frente, são buscados como texto comum.
     public static string Padrao(string termo) =>
         "%" + termo.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_").Replace("[", "\\[") + "%";
 }

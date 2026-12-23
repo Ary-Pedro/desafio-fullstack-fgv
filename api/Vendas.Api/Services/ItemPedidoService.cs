@@ -14,6 +14,9 @@ public interface IItemPedidoService
     Task<PedidoResponse> RemoverAsync(int codPedido, int codProduto, CancellationToken ct);
 }
 
+// O estoque baixa assim que o item entra no pedido, porque não existe uma etapa de fechar o pedido.
+// Se a baixa ficasse para depois, a mesma unidade poderia ser vendida duas vezes.
+// Toda operação reserva primeiro o pedido e depois o produto. Em ordens diferentes, uma poderia travar a outra (deadlock).
 public class ItemPedidoService(IDbConnectionFactory fabrica, IPedidoRepository pedidos, IItemPedidoRepository repositorio) : IItemPedidoService
 {
     public async Task<PedidoResponse> AdicionarAsync(int codPedido, AdicionarItemRequest request, CancellationToken ct)
@@ -64,6 +67,8 @@ public class ItemPedidoService(IDbConnectionFactory fabrica, IPedidoRepository p
         if (await repositorio.AjustarEstoqueAsync(tx, codProduto, diferenca, ct))
             return;
 
+        // Não deveria acontecer, porque o produto está reservado.
+        // Se acontecer, lê o estoque de novo para mostrar o número certo no erro.
         var atual = await ObterProdutoAsync(tx, codProduto, ct);
         throw atual.EstoqueInsuficiente();
     }
@@ -71,9 +76,10 @@ public class ItemPedidoService(IDbConnectionFactory fabrica, IPedidoRepository p
     private async Task<PedidoResponse> FinalizarAsync(DbTransaction tx, Pedido pedido, CancellationToken ct)
     {
         await repositorio.AtualizarTotalAsync(tx, pedido.CodPedido, pedido.ValorTotal, ct);
-        // Lido antes do commit e na mesma conexão: se a leitura falhar, nada foi gravado, e o erro é verdadeiro.
+        // Lê o pedido antes de confirmar a transação. Se a leitura falhar, nada é gravado.
         var resposta = await pedidos.ObterAsync(tx, pedido.CodPedido, ct)
             ?? throw Pedido.NaoEncontrado();
+        // Mesmo que a pessoa feche a tela, a confirmação vai até o fim. Parar no meio deixaria dúvida se algo foi gravado.
         await tx.CommitAsync(CancellationToken.None);
         return resposta;
     }

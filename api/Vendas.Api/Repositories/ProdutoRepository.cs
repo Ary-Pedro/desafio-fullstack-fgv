@@ -21,6 +21,7 @@ public class ProdutoRepository(IDbConnectionFactory fabrica) : IProdutoRepositor
         var where = "";
         if (busca is not null)
         {
+            // CI_AI faz a busca ignorar maiúsculas e acentos: "agua" encontra "Água".
             where = "WHERE Nome COLLATE Latin1_General_CI_AI LIKE @Padrao ESCAPE '\\'";
             parametros.Add("Padrao", Busca.Padrao(busca));
         }
@@ -45,8 +46,8 @@ public class ProdutoRepository(IDbConnectionFactory fabrica) : IProdutoRepositor
         return new PaginaResponse<ProdutoResponse>(itens, total, page, pageSize);
     }
 
-    // Um único UPDATE: o teto de estoque é checado na mesma instrução que soma, sem janela entre leitura e gravação.
-    // Devolve null quando nada foi atualizado (produto inexistente ou teto atingido).
+    // Confere o estoque máximo e soma no mesmo comando. Assim, duas entradas ao mesmo tempo não passam do limite.
+    // Devolve null quando nada mudou: o produto não existe ou o limite seria ultrapassado.
     public async Task<ProdutoResponse?> SomarEstoqueAsync(int codProduto, int quantidade, CancellationToken ct)
     {
         const string sql = """

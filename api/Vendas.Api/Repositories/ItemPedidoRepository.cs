@@ -15,8 +15,11 @@ public interface IItemPedidoRepository
     Task AtualizarTotalAsync(DbTransaction tx, int codPedido, decimal valorTotal, CancellationToken ct);
 }
 
+// Todos os métodos usam a transação aberta pelo Service. Assim, estoque, item e total são gravados juntos, ou nada é.
 public class ItemPedidoRepository : IItemPedidoRepository
 {
+    // UPDLOCK reserva o pedido até o fim da transação.
+    // Se duas pessoas mudarem o mesmo pedido, uma espera a outra, e o total sai certo.
     public async Task<Pedido?> CarregarTravadoAsync(DbTransaction tx, int codPedido, CancellationToken ct)
     {
         var existe = await tx.Connection!.QuerySingleOrDefaultAsync<int?>(new CommandDefinition(
@@ -31,12 +34,15 @@ public class ItemPedidoRepository : IItemPedidoRepository
         return new Pedido(codPedido, itens);
     }
 
+    // UPDLOCK também reserva o produto.
+    // Assim, ninguém leva a última unidade entre a conferência do estoque e a baixa.
     public Task<Produto?> ObterProdutoAsync(DbTransaction tx, int codProduto, CancellationToken ct) =>
         tx.Connection!.QuerySingleOrDefaultAsync<Produto>(new CommandDefinition(
             "SELECT CodProduto, Nome, Preco, Estoque FROM Produto WITH (UPDLOCK) WHERE CodProduto = @CodProduto",
             new { CodProduto = codProduto }, transaction: tx, cancellationToken: ct));
 
-    // Sem teto na devolução: recusar a remoção de um item por excesso de estoque seria pior. O teto é regra da entrada.
+    // Diferença positiva tira do estoque, e negativa devolve. O WHERE impede que o estoque fique negativo.
+    // O estoque máximo não é conferido aqui, para que remover um item nunca seja recusado.
     public async Task<bool> AjustarEstoqueAsync(DbTransaction tx, int codProduto, int diferenca, CancellationToken ct)
     {
         var linhas = await tx.Connection!.ExecuteAsync(new CommandDefinition(

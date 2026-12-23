@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Vendas.Api.Models;
 
-// Formatos de data que a API lê, e o brasileiro que ela escreve no resumo de vendas.
+// Formatos de data que a API aceita. O brasileiro também é usado na resposta do resumo de vendas.
 public static class FormatoData
 {
     public const string Brasil = "dd/MM/yyyy";

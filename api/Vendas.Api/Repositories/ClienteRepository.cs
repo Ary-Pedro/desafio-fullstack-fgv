@@ -22,7 +22,8 @@ public class ClienteRepository(IDbConnectionFactory fabrica) : IClienteRepositor
         var where = "";
         if (busca is not null)
         {
-            // CNPJ só entra no filtro quando sobra algo depois de tirar máscara e espaços.
+            // CI_AI faz a busca ignorar maiúsculas e acentos: "joao" encontra "João".
+            // Se a busca só tem pontos, barra ou traço, não há o que procurar no CNPJ, e o filtro usa só o nome.
             var cnpj = Cnpj.Normalizar(busca);
             where = cnpj.Length == 0
                 ? "WHERE Nome COLLATE Latin1_General_CI_AI LIKE @Padrao ESCAPE '\\'"
@@ -72,7 +73,7 @@ public class ClienteRepository(IDbConnectionFactory fabrica) : IClienteRepositor
             VALUES (@Cnpj, @Nome, @Email);
             """;
 
-        // CNPJ é CHAR(14): tamanho fixo evita conversão implícita no índice único.
+        // Envia o CNPJ com o mesmo tipo da coluna, CHAR(14).
         var cnpj = new DbString { Value = cliente.Cnpj, IsAnsi = true, IsFixedLength = true, Length = 14 };
 
         await using var conexao = await fabrica.OpenAsync(ct);
@@ -83,6 +84,8 @@ public class ClienteRepository(IDbConnectionFactory fabrica) : IClienteRepositor
         }
         catch (SqlException ex) when (ex.Number is 2601 or 2627)
         {
+            // 2601 e 2627 são os erros de valor repetido em coluna única.
+            // Quem barra é o banco porque, se a API só consultasse antes, dois cadastros ao mesmo tempo passariam.
             throw new DomainException(TipoErro.Conflito, "CNPJ já cadastrado.");
         }
     }

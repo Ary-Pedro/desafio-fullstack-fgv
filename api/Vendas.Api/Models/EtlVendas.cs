@@ -4,7 +4,8 @@ public record ItemVenda(DateTimeOffset DataPedido, int CodProduto, int Quantidad
 
 public record VendaDiaria(DateOnly Data, int CodProduto, int Quantidade, decimal Valor);
 
-// Transforma itens de pedido em venda por dia de Brasília e produto. Não acessa o banco.
+// Soma os itens vendidos por dia (no horário de Brasília) e por produto.
+// Não acessa o banco, o que permite testar essa conta sozinha.
 public static class EtlVendas
 {
     public static IReadOnlyList<VendaDiaria> Agregar(IEnumerable<ItemVenda> itens) =>
