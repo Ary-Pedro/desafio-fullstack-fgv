@@ -16,9 +16,10 @@ builder.Services.AddTratamentoDeErros();
 // Registra só método, caminho, status e duração. O corpo e os filtros ficam fora do log porque podem ter CNPJ e e-mail.
 builder.Services.AddHttpLogging(o => o.LoggingFields = HttpLoggingFields.RequestMethod
     | HttpLoggingFields.RequestPath | HttpLoggingFields.ResponseStatusCode | HttpLoggingFields.Duration);
-// No navegador, só o endereço do front pode chamar a API.
+// No navegador, só o endereço do front pode chamar a API. Em produção, ele tem de ser informado, ou a API não sobe.
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
-    p.WithOrigins(builder.Configuration["Cors:Origem"]!).AllowAnyHeader().AllowAnyMethod()));
+    p.WithOrigins(builder.Configuration["Cors:Origem"]
+        ?? throw new InvalidOperationException("Cors:Origem não configurada.")).AllowAnyHeader().AllowAnyMethod()));
 
 // A fábrica só guarda a string de conexão, então uma serve para toda a API.
 // Services e Repositories são criados a cada requisição.
@@ -36,6 +37,7 @@ builder.Services.AddScoped<IRelatorioVendasRepository, RelatorioVendasRepository
 
 var app = builder.Build();
 
+// Só em desenvolvimento. Em produção, o banco é criado antes, com db/schema.sql.
 if (app.Configuration.GetValue<bool>("Banco:CriarAoIniciar"))
     await BancoInicializador.GarantirAsync(app.Configuration.GetConnectionString("Vendas")!);
 
