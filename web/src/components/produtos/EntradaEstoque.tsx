@@ -49,7 +49,7 @@ function LinhaEstoque({ produto, aoEntrar }: { produto: Produto; aoEntrar: () =>
           onChange={(e) => setQuantidade(mascaraQuantidade(e.target.value, TETO_QUANTIDADE))}
           className="w-28 text-right"
         />
-        <Button type="submit" variante="secondary" carregando={enviando} aria-disabled={!quantidade || undefined} className="mt-6 aria-disabled:opacity-50">
+        <Button type="submit" variante="secondary" carregando={enviando} aria-disabled={!quantidade || undefined} className="mt-6">
           Dar entrada
         </Button>
       </form>

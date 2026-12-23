@@ -22,7 +22,7 @@ export function Paginacao({ pagina, singular, plural, rotulo = "Paginação", ao
         type="button"
         variante="secondary"
         aria-disabled={parado || undefined}
-        className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        className="aria-disabled:cursor-not-allowed"
         onMouseDown={segurar}
         onClick={() => !parado && aoMudar(destino)}
       >

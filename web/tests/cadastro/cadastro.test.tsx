@@ -159,7 +159,7 @@ describe("Cadastrar produto", () => {
     await preencherProduto(usuario, "0", "5");
     await usuario.click(screen.getByRole("button", { name: "Cadastrar produto" }));
 
-    expect(await screen.findByText("Preço deve ser no mínimo R$ 0,01.")).toBeInTheDocument();
+    expect(await screen.findByText("Preço deve estar entre 0,01 e 9.999.999,99.")).toBeInTheDocument();
     expect(fetchFalso).not.toHaveBeenCalled();
   });
 
@@ -194,7 +194,7 @@ describe("Cadastrar produto", () => {
     await preencherProduto(usuario, "100", "1000001");
     await usuario.click(screen.getByRole("button", { name: "Cadastrar produto" }));
 
-    expect(await screen.findByText("Estoque deve ser no máximo 1.000.000.")).toBeInTheDocument();
+    expect(await screen.findByText("Estoque deve estar entre 0 e 1.000.000.")).toBeInTheDocument();
   });
 
   it("digitar mais de 9 dígitos no preço trava no teto 9.999.999,99", async () => {

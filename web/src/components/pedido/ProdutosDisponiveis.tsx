@@ -64,7 +64,7 @@ function LinhaProduto({ produto, ocupado, aoAdicionar }: LinhaProps) {
           type="submit"
           variante="secondary"
           aria-disabled={semEstoque || ocupado || undefined}
-          className="mt-6 aria-disabled:opacity-50"
+          className="mt-6"
           // Clicar não tira o foco do campo. Sem isso, um campo vazio viraria 1 antes do envio e incluiria uma unidade sem querer.
           onMouseDown={(e) => e.preventDefault()}
         >

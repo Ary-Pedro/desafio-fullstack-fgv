@@ -80,7 +80,7 @@ describe("Alterar item", () => {
     await usuario.type(precoField(), "0");
     await usuario.click(salvar());
 
-    expect(await screen.findByText("Preço deve ser no mínimo R$ 0,01.")).toBeInTheDocument();
+    expect(await screen.findByText("Preço deve estar entre 0,01 e 9.999.999,99.")).toBeInTheDocument();
     expect(chamadas(fetchFalso, "PUT")).toHaveLength(0);
   });
 
@@ -218,10 +218,10 @@ describe("Alterar item", () => {
 
     await usuario.clear(precoField());
     await usuario.type(precoField(), "0{Enter}");
-    expect(await screen.findByText("Preço deve ser no mínimo R$ 0,01.")).toBeInTheDocument();
+    expect(await screen.findByText("Preço deve estar entre 0,01 e 9.999.999,99.")).toBeInTheDocument();
     await usuario.type(precoField(), "125000");
 
-    expect(screen.queryByText("Preço deve ser no mínimo R$ 0,01.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Preço deve estar entre 0,01 e 9.999.999,99.")).not.toBeInTheDocument();
   });
 
   it("quantidade apagada durante o envio volta ao valor enviado, e não ao antigo", async () => {

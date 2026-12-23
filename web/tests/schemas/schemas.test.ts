@@ -55,17 +55,17 @@ describe("Cadastrar produto: schema", () => {
 
   it("recusa preço zero ou vazio", () => {
     expect(mensagens(produtoSchema.safeParse({ ...produtoBase, preco: "0,00" }))).toContain(
-      "Preço deve ser no mínimo R$ 0,01.",
+      "Preço deve estar entre 0,01 e 9.999.999,99.",
     );
     expect(mensagens(produtoSchema.safeParse({ ...produtoBase, preco: "" }))).toContain(
-      "Preço deve ser no mínimo R$ 0,01.",
+      "Preço deve estar entre 0,01 e 9.999.999,99.",
     );
   });
 
   it("aceita o teto 9.999.999,99 e recusa acima dele", () => {
     expect(produtoSchema.safeParse({ ...produtoBase, preco: "9.999.999,99" }).success).toBe(true);
     expect(mensagens(produtoSchema.safeParse({ ...produtoBase, preco: "10.000.000,00" }))).toContain(
-      "Preço acima do limite do sistema.",
+      "Preço deve estar entre 0,01 e 9.999.999,99.",
     );
   });
 
@@ -74,14 +74,19 @@ describe("Cadastrar produto: schema", () => {
     expect(produtoSchema.safeParse({ ...produtoBase, estoque: "1000000" }).success).toBe(true);
   });
 
+  it("aceita estoque com ponto de milhar", () => {
+    expect(produtoSchema.safeParse({ ...produtoBase, estoque: "1.000" }).data?.estoque).toBe(1000);
+    expect(produtoSchema.safeParse({ ...produtoBase, estoque: "1.000.000" }).data?.estoque).toBe(1000000);
+  });
+
   it("recusa estoque acima de 1.000.000", () => {
     expect(mensagens(produtoSchema.safeParse({ ...produtoBase, estoque: "1000001" }))).toContain(
-      "Estoque deve ser no máximo 1.000.000.",
+      "Estoque deve estar entre 0 e 1.000.000.",
     );
   });
 
   it("recusa estoque que não é inteiro não negativo", () => {
-    for (const estoque of ["1,5", "-1", "", "2a"]) {
+    for (const estoque of ["1,5", "1.5", "1.00", "-1", "", "2a"]) {
       expect(mensagens(produtoSchema.safeParse({ ...produtoBase, estoque }))).toContain(
         "Estoque deve ser um número inteiro.",
       );
@@ -107,7 +112,7 @@ describe("Incluir item: schema da quantidade", () => {
   });
 
   it("recusa quantidade zero ou acima de 100.000", () => {
-    const msg = "Quantidade deve ficar entre 1 e 100.000.";
+    const msg = "Quantidade deve estar entre 1 e 100.000.";
     expect(mensagens(itemSchema.safeParse({ ...itemBase, quantidade: "0" }))).toContain(msg);
     expect(mensagens(itemSchema.safeParse({ ...itemBase, quantidade: "100001" }))).toContain(msg);
   });
