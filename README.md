@@ -4,6 +4,17 @@
 
 Aplicação para uma empresa registrar clientes e produtos, abrir pedidos e controlar o estoque. É um projeto de candidatura, não um sistema oficial da FGV Conhecimento. O enunciado está em [ENUNCIADO.md](ENUNCIADO.md).
 
+## Veja funcionando
+
+O sistema está publicado. Dá para testar sem instalar nada:
+
+| O que abrir | Endereço |
+|---|---|
+| **Sistema** | **[web-fgv.vercel.app](https://web-fgv.vercel.app)** |
+| **API, pelo Swagger** | **[desafio-fullstack-fgv.tryasp.net/swagger](https://desafio-fullstack-fgv.tryasp.net/swagger/index.html)** |
+
+É uma demonstração sem login, e qualquer pessoa pode ver e mudar o que está nela. Por isso, não cadastre dados reais.
+
 ## Como rodar
 
 O projeto tem duas partes que ficam no ar ao mesmo tempo: a **API** (pasta `api`) e o **front** (pasta `web`). Escolha um dos dois jeitos de subir:
