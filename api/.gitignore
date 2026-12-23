@@ -189,6 +189,9 @@ DocProject/Help/html
 # Click-Once directory
 publish/
 
+# Saída do dotnet publish
+publicar/
+
 # Publish Web Output
 *.[Pp]ublish.xml
 *.azurePubxml
