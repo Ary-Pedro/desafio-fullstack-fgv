@@ -1,3 +1,15 @@
+import { CartaoCadastro } from "@/components/cadastro/CartaoCadastro";
+import { FormCliente } from "@/components/cadastro/FormCliente";
+
 export function TelaNovoCliente() {
-  return <h1 className="text-2xl font-semibold">Novo cliente</h1>;
+  return (
+    <CartaoCadastro
+      titulo="Novo cliente"
+      descricao="Cada empresa é identificada pelo CNPJ, que não pode se repetir."
+      ilustracao="/ilustracoes/clientes.svg"
+      imagemADireita
+    >
+      <FormCliente />
+    </CartaoCadastro>
+  );
 }
