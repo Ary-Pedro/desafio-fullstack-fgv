@@ -45,6 +45,8 @@ builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddScoped<IPedidoRepository, PedidoRepository>();
 builder.Services.AddScoped<IItemPedidoService, ItemPedidoService>();
 builder.Services.AddScoped<IItemPedidoRepository, ItemPedidoRepository>();
+builder.Services.AddScoped<IRelatorioVendasService, RelatorioVendasService>();
+builder.Services.AddScoped<IRelatorioVendasRepository, RelatorioVendasRepository>();
 
 var app = builder.Build();
 
