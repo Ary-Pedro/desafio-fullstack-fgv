@@ -49,14 +49,14 @@ public class RelatoriosIntegracaoTests(BancoRelatoriosFixture banco)
     }
 
     [Fact]
-    public async Task DataSaiNoJsonNoFormatoBrasileiro()
+    public async Task DataSaiNoJsonNoFormatoDasOutrasRotas()
     {
         await VendaEmAsync(new DateTimeOffset(2031, 4, 2, 10, 0, 0, TimeSpan.FromHours(-3)), 1, 5m, "Formato Relatorio");
         await GerarAsync("2031-04-02", "2031-04-02");
 
         var corpo = await (await ListarAsync("2031-04-02", "2031-04-02")).Content.ReadAsStringAsync();
 
-        Assert.Contains("\"data\":\"02/04/2031\"", corpo);
+        Assert.Contains("\"data\":\"2031-04-02\"", corpo);
     }
 
     [Fact]

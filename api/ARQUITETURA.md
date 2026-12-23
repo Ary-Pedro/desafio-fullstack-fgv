@@ -66,7 +66,7 @@ flowchart TD
 
 ## Entradas inválidas
 
-Cada campo recusado volta em `errors` com uma mensagem em português; os erros de negócio voltam em `detail`. Número enviado como texto (ou o contrário) é recusado, e as datas dos filtros são aceitas como `dd/mm/aaaa` ou `aaaa-mm-dd`. O resumo de vendas devolve `dd/mm/aaaa`.
+Cada campo recusado volta em `errors` com uma mensagem em português; os erros de negócio voltam em `detail`. Número enviado como texto (ou o contrário) é recusado, e as datas dos filtros são aceitas como `dd/mm/aaaa` ou `aaaa-mm-dd`. As respostas usam sempre `aaaa-mm-dd`.
 
 ## Testes
 

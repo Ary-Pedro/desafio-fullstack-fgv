@@ -61,12 +61,6 @@ public static class DocumentacaoApi
             {
                 if (Exemplos.TryGetValue(contexto.JsonTypeInfo.Type, out var exemplo))
                     esquema.Examples = [exemplo.DeepClone()];
-                // O resumo de vendas devolve a data como dd/mm/aaaa, e não no formato padrão do OpenAPI (aaaa-mm-dd).
-                if (contexto.JsonTypeInfo.Type == typeof(VendaDiariaResponse) && esquema.Properties?["data"] is OpenApiSchema data)
-                {
-                    data.Format = null;
-                    data.Examples = ["23/12/2026"];
-                }
                 return Task.CompletedTask;
             });
         });
