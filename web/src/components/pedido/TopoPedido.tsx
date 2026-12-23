@@ -8,7 +8,6 @@ type Props = {
   erro: string | null;
 };
 
-// Topo das telas de um pedido: título, atalho para a outra tela e o estado de carregamento.
 export function TopoPedido({ titulo, atalho, carregando, erro }: Props) {
   return (
     <>

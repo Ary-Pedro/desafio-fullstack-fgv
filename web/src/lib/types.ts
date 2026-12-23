@@ -1,3 +1,4 @@
+// Formatos dos dados trocados com a API. Seguem os DTOs de api/Vendas.Api/Dtos.
 export type Cliente = { codCliente: number; cnpj: string; nome: string; email: string; dataCadastro: string };
 export type Produto = { codProduto: number; nome: string; preco: number; estoque: number };
 export type PedidoResumo = { codPedido: number; nomeCliente: string; cnpj: string; dataPedido: string; valorTotal: number };

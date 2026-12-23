@@ -26,6 +26,8 @@ export function TabelaPedidos({ pagina, aoMudarPagina }: Props) {
               <tr
                 key={p.codPedido}
                 className="cursor-pointer border-t border-borda hover:bg-fundo"
+                // Clicar em qualquer ponto da linha abre o pedido.
+                // No link, quem cuida do clique é o navegador, e abrir em outra aba continua funcionando.
                 onClick={(e) => {
                   if (!(e.target as HTMLElement).closest("a")) router.push(`/pedidos/${p.codPedido}`);
                 }}

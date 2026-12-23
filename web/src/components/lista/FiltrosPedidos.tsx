@@ -42,6 +42,7 @@ export function FiltrosPedidos({ filtro, erroPeriodo, aoMudar, aoLimpar }: Props
         label="Cliente"
         rotuloTodos="Todos os clientes"
         nadaEncontrado="Nenhum cliente encontrado."
+        dicaBusca="Buscar por nome ou CNPJ"
         buscar={buscarClientes}
         rotuloEscolhido={cliente?.nome}
         valor={filtro.codCliente}

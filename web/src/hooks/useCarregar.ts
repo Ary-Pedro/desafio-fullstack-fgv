@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { mensagemDeErro } from "@/lib/api";
 
-// Carrega uma vez, descarta a resposta de quem saiu da tela e permite recarregar. `buscar` precisa ser estável.
+// Carrega os dados ao abrir a tela e permite recarregar. Se a pessoa sair antes, a requisição é cancelada.
+// `buscar` deve ser definida fora do componente. Se for recriada a cada renderização, a consulta se repete sem parar.
 export function useCarregar<T>(buscar: (signal: AbortSignal) => Promise<T>) {
   const [dados, setDados] = useState<T | null>(null);
   const [carregando, setCarregando] = useState(true);

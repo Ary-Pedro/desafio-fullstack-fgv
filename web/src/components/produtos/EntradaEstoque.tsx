@@ -57,6 +57,7 @@ function LinhaEstoque({ produto, aoEntrar }: { produto: Produto; aoEntrar: () =>
   );
 }
 
+// Repõe o estoque de um produto já cadastrado. Aqui ele só aumenta, porque quem baixa o estoque são os pedidos.
 export function EntradaEstoque({ catalogo }: { catalogo: ReturnType<typeof useProdutos> }) {
   return (
     <section aria-labelledby="titulo-estoque" className="rounded-lg border border-borda bg-cartao">

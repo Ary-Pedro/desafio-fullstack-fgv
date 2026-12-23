@@ -2,16 +2,16 @@ import { Estado } from "@/components/ui/Estado";
 import { Input } from "@/components/ui/Input";
 import { Paginacao } from "@/components/ui/Paginacao";
 import type { useProdutos } from "@/hooks/useProdutos";
+import { TETO_BUSCA } from "@/lib/masks";
 
 type Props = { catalogo: ReturnType<typeof useProdutos>; children: React.ReactNode };
 
-// Busca, estados e páginas em volta de qualquer lista de produtos.
 export function PainelProdutos({ catalogo, children }: Props) {
   const { pagina, produtos, carregando, erro, busca, aoBuscar, aoMudarPagina } = catalogo;
   return (
     <>
       <div className="border-b border-borda px-5 py-4">
-        <Input label="Buscar produto" type="search" maxLength={150} value={busca} onChange={(e) => aoBuscar(e.target.value)} />
+        <Input label="Buscar produto" type="search" maxLength={TETO_BUSCA} value={busca} onChange={(e) => aoBuscar(e.target.value)} />
       </div>
       <Estado
         carregando={carregando && !pagina}

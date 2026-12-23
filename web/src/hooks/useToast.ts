@@ -2,20 +2,20 @@ import { createElement } from "react";
 import { toast } from "sonner";
 import { BarraAviso } from "@/components/ui/BarraAviso";
 
-// Única fonte do tempo de vida do aviso: a barra usa este valor e fecha ao fim dela.
+// Tempo que o aviso fica na tela. Quem conta é a BarraAviso, que fecha o aviso no fim.
 const AVISO_DURACAO_MS = 4000;
 
-// Id fixo: um aviso novo substitui o anterior e reinicia o tempo de exibição.
+// Todos os avisos usam o mesmo id. Assim, um aviso novo substitui o anterior.
 const AVISO_ID = "aviso";
 
-// Muda a cada aviso: a barra remonta e recomeça do zero.
+// Muda a cada aviso, para a barra de tempo recomeçar do zero.
 let ciclo = 0;
 
 function aviso(mensagem: string, tipo: "success" | "error") {
   ciclo += 1;
   const opcoes = {
     id: AVISO_ID,
-    // Sem timer do sonner (que não reinicia após hover); o fim da barra fecha o aviso.
+    // Desliga a contagem do sonner, que não continua depois que o mouse sai do aviso. A BarraAviso conta no lugar dela.
     duration: Infinity,
     description: createElement(BarraAviso, {
       key: ciclo,

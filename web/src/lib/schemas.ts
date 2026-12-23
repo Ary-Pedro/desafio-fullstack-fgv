@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { cnpjValido, formatarQuantidade, paraNumero, TETO_PRECO, TETO_QUANTIDADE } from "./masks";
+import { cnpjValido, formatarQuantidade, paraNumero, TETO_ESTOQUE, TETO_PRECO, TETO_QUANTIDADE } from "./masks";
 
+// Confere os dados na tela, para o erro aparecer antes do envio. A API confere tudo de novo.
 const precoSchema = z
   .string()
   .refine((texto) => paraNumero(texto) >= 0.01, "Preço deve ser no mínimo R$ 0,01.")
@@ -24,7 +25,7 @@ export const produtoSchema = z.object({
     .string()
     .regex(/^\d+$/, "Estoque deve ser um número inteiro.")
     .transform(Number)
-    .refine((n) => n <= 1000000, "Estoque deve ser no máximo 1.000.000."),
+    .refine((n) => n <= TETO_ESTOQUE, `Estoque deve ser no máximo ${formatarQuantidade(TETO_ESTOQUE)}.`),
 });
 
 export const itemSchema = z.object({

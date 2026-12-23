@@ -45,13 +45,16 @@ export function NovoPedidoModal({ aberto, aoFechar }: Props) {
       aoFechar();
       router.push(`/pedidos/${pedido.codPedido}/editar`);
     } catch (e) {
+      // 404 significa que o CNPJ não tem cadastro. Nesse caso, mostra o link para cadastrar o cliente.
       setSemCadastro(e instanceof ApiError && e.status === 404);
       setError("cnpj", { message: mensagemDeErro(e) });
     }
   }
 
+  // Enquanto o pedido está sendo criado, a janela não fecha.
+  // Se fechasse, a pessoa acharia que cancelou, mas o pedido seria criado mesmo assim.
   return (
-    <Modal aberto={aberto} titulo="Novo pedido" aoFechar={fechar}>
+    <Modal aberto={aberto} titulo="Novo pedido" aoFechar={isSubmitting ? () => {} : fechar}>
       <form onSubmit={handleSubmit(enviar)} noValidate className="flex flex-col gap-4">
         <CampoCnpj control={control} name="cnpj" label="CNPJ do cliente" placeholder="00.000.000/0000-00" />
         {semCadastro && (
@@ -64,7 +67,7 @@ export function NovoPedidoModal({ aberto, aoFechar }: Props) {
           </p>
         )}
         <div className="flex justify-end gap-3">
-          <Button variante="secondary" type="button" onClick={fechar}>
+          <Button variante="secondary" type="button" onClick={fechar} disabled={isSubmitting}>
             Cancelar
           </Button>
           <Button type="submit" carregando={isSubmitting}>

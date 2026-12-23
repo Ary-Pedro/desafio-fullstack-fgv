@@ -6,7 +6,6 @@ import { api } from "@/lib/api";
 
 const POR_PAGINA = 10;
 
-// Catálogo com busca por nome: a digitação volta para a primeira página.
 export function useProdutos(buscaInicial = "") {
   const [busca, setBusca] = useState(buscaInicial);
   const [page, setPage] = useState(1);
@@ -18,6 +17,7 @@ export function useProdutos(buscaInicial = "") {
     busca,
     aoBuscar: (texto: string) => {
       setBusca(texto);
+      // Volta à primeira página, porque a atual pode não existir no novo resultado.
       setPage(1);
     },
     aoMudarPagina: setPage,

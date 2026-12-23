@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Paginacao } from "@/components/ui/Paginacao";
 import { useBuscaPaginada } from "@/hooks/useBuscaPaginada";
+import { TETO_BUSCA } from "@/lib/masks";
 import type { ConsultaPaginada, Pagina } from "@/lib/types";
 
 export type Opcao = { valor: number; rotulo: string; detalhe?: string };
@@ -11,30 +12,33 @@ type Props = {
   label: string;
   rotuloTodos: string;
   nadaEncontrado: string;
-  // Nome da opção escolhida, que pode não estar na página carregada.
+  dicaBusca: string;
+  // Nome da opção escolhida. É informado por fora porque ela pode estar em outra página da lista.
   rotuloEscolhido?: string;
   valor?: number;
   erro?: string;
-  // Precisa ser estável (definida fora do componente).
+  // Deve ser definida fora do componente. Se for recriada a cada renderização, a consulta se repete sem parar.
   buscar: (consulta: ConsultaPaginada, signal: AbortSignal) => Promise<Pagina<Opcao>>;
   aoMudar: (valor: number | undefined, opcao?: Opcao) => void;
 };
 
 const POR_PAGINA = 8;
 
-export function SelecaoComBusca({ label, rotuloTodos, nadaEncontrado, rotuloEscolhido, valor, erro, buscar, aoMudar }: Props) {
+// Lista suspensa com busca, que carrega as opções da API em páginas.
+// Um <select> comum teria de carregar todos os clientes.
+export function SelecaoComBusca({ label, rotuloTodos, nadaEncontrado, dicaBusca, rotuloEscolhido, valor, erro, buscar, aoMudar }: Props) {
   const id = useId();
   const [aberto, setAberto] = useState(false);
   const [busca, setBusca] = useState("");
   const [page, setPage] = useState(1);
-  // null: a marcação acompanha a opção escolhida, mesmo que a página ainda esteja chegando.
+  // Posição destacada na lista. Com null, o destaque fica na opção já escolhida.
   const [marcado, setMarcado] = useState<number | null>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const lista = useRef<HTMLUListElement>(null);
   const consulta = useBuscaPaginada(buscar, { busca, page, pageSize: POR_PAGINA }, aberto);
 
   const opcoes = consulta.pagina?.itens ?? [];
-  // "Todos" só aparece na primeira página e sem busca: com texto digitado, o que se quer é um registro.
+  // A opção "Todos" só aparece na primeira página e sem busca, porque quem digita já procura um registro.
   const itens: (Opcao | null)[] = !busca && page === 1 ? [null, ...opcoes] : opcoes;
   const totalPaginas = Math.ceil((consulta.pagina?.total ?? 0) / POR_PAGINA);
   const ativo = marcado ?? Math.max(0, itens.findIndex((opcao) => opcao?.valor === valor));
@@ -47,6 +51,7 @@ export function SelecaoComBusca({ label, rotuloTodos, nadaEncontrado, rotuloEsco
     setBusca("");
     setPage(1);
     setMarcado(null);
+    // Busca de novo ao abrir, para incluir clientes cadastrados há pouco.
     consulta.recarregar();
     setAberto(true);
   }
@@ -68,11 +73,11 @@ export function SelecaoComBusca({ label, rotuloTodos, nadaEncontrado, rotuloEsco
   }
 
   function teclar(e: KeyboardEvent) {
-    if (e.key === "ArrowDown") setMarcado(Math.min(ativo + 1, itens.length - 1));
+    if (e.key === "ArrowDown") setMarcado(Math.max(0, Math.min(ativo + 1, itens.length - 1)));
     else if (e.key === "ArrowUp") setMarcado(Math.max(ativo - 1, 0));
     else if (e.key === "PageDown") irPara(page + 1);
     else if (e.key === "PageUp") irPara(page - 1);
-    // Enter só vale com a lista já atualizada, para não escolher um resultado da busca anterior.
+    // Enter só funciona depois que a lista carrega, para não escolher uma opção da busca anterior.
     else if (e.key === "Enter" && !consulta.carregando && ativo < itens.length) escolher(itens[ativo]);
     else if (e.key !== "Enter") return;
     e.preventDefault();
@@ -98,15 +103,16 @@ export function SelecaoComBusca({ label, rotuloTodos, nadaEncontrado, rotuloEsco
         aria-haspopup="listbox"
         aria-expanded={aberto}
         aria-labelledby={`${id}-rotulo ${id}-botao`}
+        aria-describedby={erro ? `${id}-erro` : undefined}
         onClick={() => (aberto ? setAberto(false) : abrir())}
         className={`flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-cartao px-3 text-left text-sm text-texto focus-visible:outline-2 focus-visible:outline-link ${erro ? "border-perigo" : "border-borda"}`}
       >
-        <span className="truncate">{valor === undefined ? rotuloTodos : (rotuloEscolhido ?? "Carregando…")}</span>
+        <span className="truncate">{valor === undefined ? rotuloTodos : (rotuloEscolhido ?? (erro ? "Não identificado" : "Carregando…"))}</span>
         <svg aria-hidden viewBox="0 0 20 20" className="size-4 shrink-0 text-texto-secundario" fill="none" stroke="currentColor" strokeWidth="1.8">
           <path d="m5 7.5 5 5 5-5" />
         </svg>
       </button>
-      {erro && <p className="text-sm text-perigo">{erro}</p>}
+      {erro && <p id={`${id}-erro`} className="text-sm text-perigo">{erro}</p>}
 
       {aberto && (
         <div className="absolute inset-x-0 top-full z-20 mt-1 min-w-72 overflow-hidden rounded-lg border border-borda bg-cartao shadow-md">
@@ -119,8 +125,8 @@ export function SelecaoComBusca({ label, rotuloTodos, nadaEncontrado, rotuloEsco
               aria-controls={`${id}-lista`}
               aria-activedescendant={ativo < itens.length ? `${id}-${ativo}` : undefined}
               autoComplete="off"
-              maxLength={150}
-              placeholder="Buscar por nome ou CNPJ"
+              maxLength={TETO_BUSCA}
+              placeholder={dicaBusca}
               value={busca}
               onChange={(e) => {
                 setBusca(e.target.value);
@@ -131,7 +137,7 @@ export function SelecaoComBusca({ label, rotuloTodos, nadaEncontrado, rotuloEsco
               className="h-9 w-full rounded-lg border border-borda bg-cartao px-3 text-sm focus-visible:outline-2 focus-visible:outline-link"
             />
           </div>
-          {/* mousedown cancelado: o foco fica na busca e a lista não fecha antes do clique. */}
+          {/* Clicar na lista não tira o foco da busca. Sem isso, a lista fecharia antes de o clique valer. */}
           <ul ref={lista} id={`${id}-lista`} role="listbox" aria-label={label} aria-busy={consulta.carregando || undefined} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} className="max-h-[min(16rem,30vh)] overflow-y-auto py-1">
             {itens.map((opcao, i) => (
               <li

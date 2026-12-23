@@ -19,7 +19,7 @@ function LinhaProduto({ produto, ocupado, aoAdicionar }: LinhaProps) {
   const [quantidade, setQuantidade] = useState("1");
   const semEstoque = produto.estoque === 0;
 
-  // Vazio ou 0 volta a 1 e não envia; acima do estoque trava no máximo.
+  // Campo vazio ou com 0 volta a 1, e nada é enviado. Acima do estoque, envia o máximo disponível.
   async function adicionar(evento: FormEvent) {
     evento.preventDefault();
     if (semEstoque) return;
@@ -52,7 +52,7 @@ function LinhaProduto({ produto, ocupado, aoAdicionar }: LinhaProps) {
           aria-label={`Quantidade de ${produto.nome}`}
           inputMode="numeric"
           value={quantidade}
-          // Sem `disabled`: quando a inclusão zera o estoque, o foco continua na linha.
+          // Usa readOnly em vez de disabled, para o campo não perder o foco quando o estoque acaba.
           readOnly={semEstoque}
           aria-disabled={semEstoque || ocupado || undefined}
           dica={dicaQuantidade(quantidade, produto.estoque)}
@@ -65,7 +65,7 @@ function LinhaProduto({ produto, ocupado, aoAdicionar }: LinhaProps) {
           variante="secondary"
           aria-disabled={semEstoque || ocupado || undefined}
           className="mt-6 aria-disabled:opacity-50"
-          // Sem blur no clique: senão o campo vazio voltaria a 1 antes do envio e incluiria uma unidade.
+          // Clicar não tira o foco do campo. Sem isso, um campo vazio viraria 1 antes do envio e incluiria uma unidade sem querer.
           onMouseDown={(e) => e.preventDefault()}
         >
           Adicionar

@@ -23,6 +23,7 @@ function montar(props: { valor?: number; rotuloEscolhido?: string; erro?: string
       label="Cliente"
       rotuloTodos="Todos os clientes"
       nadaEncontrado="Nenhum cliente encontrado."
+      dicaBusca="Buscar por nome ou CNPJ"
       buscar={buscar}
       valor={props.valor}
       rotuloEscolhido={props.rotuloEscolhido}
@@ -196,8 +197,25 @@ describe("seletor de cliente com busca", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  it("o erro do campo aparece sob o seletor", () => {
+  it("o erro do campo aparece sob o seletor e é anunciado com ele", () => {
     montar({ erro: "Selecione um cliente." });
     expect(screen.getByText("Selecione um cliente.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Cliente/ })).toHaveAccessibleDescription("Selecione um cliente.");
+  });
+
+  it("quando o escolhido não pode ser lido, o botão não fica em Carregando", () => {
+    montar({ valor: 99, erro: "Cliente não encontrado." });
+    expect(screen.getByRole("button", { name: /Não identificado/ })).toBeInTheDocument();
+  });
+
+  it("sem resultado, seta para baixo e Enter não escolhem nada", async () => {
+    const usuario = userEvent.setup();
+    const { aoMudar } = montar({ valor: 2, rotuloEscolhido: "João Mendes" });
+    await usuario.type(await abrir(usuario), "zzz");
+    await screen.findByText("Nenhum cliente encontrado.");
+
+    await usuario.keyboard("{ArrowDown}{Enter}");
+
+    expect(aoMudar).not.toHaveBeenCalled();
   });
 });

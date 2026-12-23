@@ -10,7 +10,7 @@ function data(valor: unknown) {
 }
 const inteiroPositivo = (valor: unknown) => (typeof valor === "string" && /^[1-9]\d{0,8}$/.test(valor) ? Number(valor) : undefined);
 
-// O endereço é editável por quem usa: o que não estiver no formato esperado é ignorado.
+// Qualquer pessoa pode editar o endereço da página, então valor fora do formato esperado é ignorado.
 export function filtroDoEndereco({ dataInicio, dataFim, codCliente, page }: Parametros): FiltroPedidos {
   return {
     dataInicio: data(dataInicio),

@@ -8,6 +8,7 @@ type Resultado = { chave: string; pagina?: Pagina<PedidoResumo>; erro?: string }
 
 export function usePedidos(filtro: FiltroPedidos, pausado = false) {
   const { dataInicio, dataFim, codCliente, page } = filtro;
+  // Texto que identifica a consulta atual. Se o resultado guardado é de outra, a nova ainda está carregando.
   const chave = `${dataInicio}|${dataFim}|${codCliente}|${page}`;
   const [resultado, setResultado] = useState<Resultado | null>(null);
 
@@ -21,10 +22,12 @@ export function usePedidos(filtro: FiltroPedidos, pausado = false) {
         if (controle.signal.aborted) return;
         setResultado({ chave, erro: mensagemDeErro(falha) });
       });
+    // Cancela a consulta anterior. Sem isso, uma resposta atrasada poderia substituir a mais nova.
     return () => controle.abort();
   }, [dataInicio, dataFim, codCliente, page, chave, pausado]);
 
-  // Resultado de outra busca (filtro antigo) conta como carregando; pausado não busca.
+  // Mostra a página anterior enquanto a nova carrega, para a lista não sumir da tela.
+  // Quando pausado, não busca nem mostra nada.
   const atual = resultado?.chave === chave ? resultado : null;
-  return { pagina: atual?.pagina, carregando: !atual && !pausado, erro: atual?.erro };
+  return { pagina: pausado ? undefined : resultado?.pagina, carregando: !atual && !pausado, erro: atual?.erro };
 }
