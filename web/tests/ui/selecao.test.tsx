@@ -64,7 +64,7 @@ describe("seletor de cliente com busca", () => {
     const busca = await abrir(usuario);
     await waitFor(() => expect(busca).toHaveAttribute("aria-activedescendant", opcao(/João Mendes/).id));
     await usuario.keyboard("{Enter}");
-    expect(aoMudar).toHaveBeenCalledWith(2, expect.objectContaining({ rotulo: "João Mendes" }));
+    expect(aoMudar).toHaveBeenCalledWith(2);
   });
 
   it("Próxima mostra o resto, sem Todos, e mantém o foco na busca", async () => {
@@ -123,7 +123,7 @@ describe("seletor de cliente com busca", () => {
 
     await usuario.click(opcao(/Ana Ltda/));
 
-    expect(aoMudar).toHaveBeenCalledWith(1, opcoes[0]);
+    expect(aoMudar).toHaveBeenCalledWith(1);
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
@@ -134,7 +134,7 @@ describe("seletor de cliente com busca", () => {
 
     await usuario.click(opcao("Todos os clientes"));
 
-    expect(aoMudar).toHaveBeenCalledWith(undefined, undefined);
+    expect(aoMudar).toHaveBeenCalledWith(undefined);
   });
 
   it("o botão mostra o cliente escolhido e a opção dele fica marcada", async () => {
@@ -162,7 +162,7 @@ describe("seletor de cliente com busca", () => {
     expect(busca).toHaveAttribute("aria-activedescendant", opcao(/Ana Ltda/).id);
 
     await usuario.keyboard("{Enter}");
-    expect(aoMudar).toHaveBeenCalledWith(1, opcoes[0]);
+    expect(aoMudar).toHaveBeenCalledWith(1);
   });
 
   it("Enter antes da resposta chegar não escolhe um resultado antigo", async () => {

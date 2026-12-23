@@ -6,22 +6,12 @@ import { ProdutosDisponiveis } from "@/components/pedido/ProdutosDisponiveis";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PainelProdutos } from "@/components/produtos/PainelProdutos";
 import { TopoPedido } from "@/components/pedido/TopoPedido";
-import { useProdutos } from "@/hooks/useProdutos";
-import { usePedido } from "@/hooks/usePedido";
-import { useToast } from "@/hooks/useToast";
-import { api, mensagemDeErro } from "@/lib/api";
+import { useEdicaoPedido } from "@/hooks/useEdicaoPedido";
 import { formatarMoeda } from "@/lib/masks";
-import type { Item, Pedido, Produto } from "@/lib/types";
+import type { Item } from "@/lib/types";
 
-// Cada mudança é salva na hora. A API devolve o pedido com total e estoque atualizados, e a tela só mostra.
 export function TelaEditarPedido({ codPedido }: { codPedido: number }) {
-  const { pedido, setPedido, carregando, erro } = usePedido(codPedido);
-  const produtos = useProdutos();
-  const { avisarSucesso, avisarErro } = useToast();
-  const fila = useRef<Promise<unknown>>(Promise.resolve());
-  const [pendentes, setPendentes] = useState(0);
-  const ocupado = pendentes > 0;
-  const [adicionando, setAdicionando] = useState(false);
+  const { pedido, carregando, erro, produtos, ocupado, adicionando, adicionar, alterar, remover } = useEdicaoPedido(codPedido);
   const [aRemover, setARemover] = useState<Item | null>(null);
   const [grudado, setGrudado] = useState(false);
   const sentinela = useRef<HTMLDivElement>(null);
@@ -37,44 +27,9 @@ export function TelaEditarPedido({ codPedido }: { codPedido: number }) {
     return () => observer.disconnect();
   }, [temPedido]);
 
-  // Salva uma mudança por vez, na ordem em que foram feitas.
-  // Assim nenhuma se perde, e a tela termina com a resposta mais recente.
-  function operar(acao: () => Promise<Pedido>, mensagem: string): Promise<boolean> {
-    setPendentes((n) => n + 1);
-    const vez = fila.current.then(() => executar(acao, mensagem));
-    fila.current = vez;
-    return vez;
-  }
-
-  async function executar(acao: () => Promise<Pedido>, mensagem: string): Promise<boolean> {
-    try {
-      setPedido(await acao());
-      avisarSucesso(mensagem);
-      return true;
-    } catch (falha) {
-      avisarErro(mensagemDeErro(falha));
-      // Busca o pedido de novo, porque o estoque na tela pode estar desatualizado.
-      // Se isso também falhar, mantém o que já aparece.
-      await api.obterPedido(codPedido).then(setPedido, () => {});
-      return false;
-    } finally {
-      // Dando certo ou não, o estoque dos produtos pode ter mudado.
-      produtos.recarregar();
-      setPendentes((n) => n - 1);
-    }
-  }
-
-  async function adicionar(produto: Produto, quantidade: number) {
-    if (adicionando) return false; // ignora o clique duplo
-    setAdicionando(true);
-    const incluiu = await operar(() => api.adicionarItem(codPedido, produto.codProduto, quantidade), `${produto.nome} incluído no pedido.`);
-    setAdicionando(false);
-    return incluiu;
-  }
-
-  async function remover() {
+  async function confirmarRemocao() {
     if (!aRemover) return;
-    await operar(() => api.removerItem(codPedido, aRemover.codProduto), "Item removido.");
+    await remover(aRemover);
     setARemover(null);
     // Com a linha removida, o foco do teclado se perderia. Aqui ele vai para o título da lista de itens.
     setTimeout(() => document.getElementById("titulo-itens")?.focus(), 0);
@@ -104,12 +59,7 @@ export function TelaEditarPedido({ codPedido }: { codPedido: number }) {
                     key={item.codProduto}
                     item={item}
                     ocupado={ocupado}
-                    aoSalvar={(quantidade, precoUnitario) =>
-                      operar(
-                        () => api.alterarItem(codPedido, item.codProduto, quantidade, precoUnitario),
-                        `${item.nomeProduto} atualizado.`,
-                      )
-                    }
+                    aoSalvar={(quantidade, precoUnitario) => alterar(item, quantidade, precoUnitario)}
                     aoRemover={() => setARemover(item)}
                   />
                 ))}
@@ -145,7 +95,7 @@ export function TelaEditarPedido({ codPedido }: { codPedido: number }) {
         mensagem={`Remover ${aRemover?.nomeProduto ?? "o item"} do pedido? O estoque volta para o produto.`}
         rotuloConfirmar="Remover item"
         carregando={ocupado}
-        aoConfirmar={remover}
+        aoConfirmar={confirmarRemocao}
         aoCancelar={() => setARemover(null)}
       />
     </div>

@@ -6,7 +6,8 @@ import { adiado, mockFetch, paginaDe, problema, resposta, resumoPedido } from ".
 
 describe("useCarregar", () => {
   it("começa carregando e entrega os dados quando a busca termina", async () => {
-    const { result } = renderHook(() => useCarregar(async () => [1, 2]));
+    const buscar = async () => [1, 2];
+    const { result } = renderHook(() => useCarregar(buscar));
     expect(result.current.carregando).toBe(true);
     await waitFor(() => expect(result.current.carregando).toBe(false));
     expect(result.current.dados).toEqual([1, 2]);
@@ -14,11 +15,10 @@ describe("useCarregar", () => {
   });
 
   it("mostra a mensagem do erro quando a busca falha", async () => {
-    const { result } = renderHook(() =>
-      useCarregar(async () => {
-        throw new Error("Falha ao carregar.");
-      }),
-    );
+    const buscar = async () => {
+      throw new Error("Falha ao carregar.");
+    };
+    const { result } = renderHook(() => useCarregar(buscar));
     await waitFor(() => expect(result.current.erro).toBe("Falha ao carregar."));
     expect(result.current.carregando).toBe(false);
     expect(result.current.dados).toBeNull();
@@ -59,7 +59,7 @@ describe("Consultar pedidos: usePedidos", () => {
     const { result } = renderHook(() => usePedidos({ dataInicio: "2026-05-10", dataFim: "2026-05-01", page: 1 }, true));
     expect(fetchFalso).not.toHaveBeenCalled();
     expect(result.current.carregando).toBe(false);
-    expect(result.current.pagina).toBeUndefined();
+    expect(result.current.pagina).toBeNull();
   });
 
   it("erro da API aparece e não traz página", async () => {
@@ -67,6 +67,7 @@ describe("Consultar pedidos: usePedidos", () => {
     const { result } = renderHook(() => usePedidos({ page: 1 }));
     await waitFor(() => expect(result.current.erro).toBe("Falha ao listar."));
     expect(result.current.carregando).toBe(false);
+    expect(result.current.pagina).toBeNull();
   });
 
   it("ao trocar de página mantém a anterior e fica carregando até a resposta nova", async () => {
@@ -75,7 +76,7 @@ describe("Consultar pedidos: usePedidos", () => {
     const { result, rerender } = renderHook(({ page }: { page: number }) => usePedidos({ page }), {
       initialProps: { page: 1 },
     });
-    await waitFor(() => expect(result.current.pagina).toBeDefined());
+    await waitFor(() => expect(result.current.pagina).not.toBeNull());
 
     rerender({ page: 2 });
     expect(result.current.carregando).toBe(true);

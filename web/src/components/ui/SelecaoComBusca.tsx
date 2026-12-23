@@ -19,7 +19,7 @@ type Props = {
   erro?: string;
   // Deve ser definida fora do componente. Se for recriada a cada renderização, a consulta se repete sem parar.
   buscar: (consulta: ConsultaPaginada, signal: AbortSignal) => Promise<Pagina<Opcao>>;
-  aoMudar: (valor: number | undefined, opcao?: Opcao) => void;
+  aoMudar: (valor?: number) => void;
 };
 
 const POR_PAGINA = 8;
@@ -62,7 +62,7 @@ export function SelecaoComBusca({ label, rotuloTodos, nadaEncontrado, dicaBusca,
   }
 
   function escolher(opcao: Opcao | null) {
-    aoMudar(opcao?.valor, opcao ?? undefined);
+    aoMudar(opcao?.valor);
     fechar();
   }
 

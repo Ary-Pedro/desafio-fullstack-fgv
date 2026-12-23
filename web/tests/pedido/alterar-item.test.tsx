@@ -111,6 +111,24 @@ describe("Alterar item", () => {
     expect(screen.getByText("Não foi salvo.")).toBeInTheDocument();
   });
 
+  it("recusa de um envio com quantidade e preço marca os dois campos", async () => {
+    const usuario = userEvent.setup();
+    const fetchFalso = mockFetch(rotasEdicao((_url, init) => (ehPut(init) ? problema(409, "Estoque insuficiente.") : resposta(pedidoBase()))));
+    renderizar(<TelaEditarPedido codPedido={7} />);
+    await screen.findByRole("region", { name: "Itens" });
+
+    // Com o preço inválido, nada é enviado. Ao corrigir, os dois campos vão no mesmo envio.
+    await usuario.clear(precoField());
+    await usuario.type(precoField(), "0");
+    await usuario.clear(quantidade());
+    await usuario.type(quantidade(), "4");
+    await usuario.clear(precoField());
+    await usuario.type(precoField(), "130000{Enter}");
+
+    expect(await screen.findAllByText("Não foi salvo.")).toHaveLength(2);
+    expect(chamadas(fetchFalso, "PUT").map(corpoDa)).toEqual([{ quantidade: 4, precoUnitario: 1300 }]);
+  });
+
   it("clique duplo em Salvar envia uma vez", async () => {
     const usuario = userEvent.setup();
     const espera = adiado();

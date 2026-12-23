@@ -9,7 +9,7 @@ flowchart TD
     A[app: uma rota por tela] --> B[components/telas]
     B --> C[componentes de cada tela]
     C --> D[components/ui: peças reutilizáveis]
-    B --> E[hooks: carregam os dados]
+    B --> E[hooks: carregam e salvam os dados]
     E --> F[lib/api.ts: chamadas à API]
 ```
 
@@ -23,7 +23,7 @@ São as cinco telas do enunciado, cada uma com a sua rota:
 | Cadastro de cliente | `/clientes/novo` |
 | Cadastro de produto, com a lista e a entrada de estoque | `/produtos/novo` |
 
-O estado fica em hooks próprios, sem biblioteca de estado, e os componentes são escritos no projeto, porque o enunciado pede componentes reutilizáveis. Os formulários usam React Hook Form com Zod, e os avisos, `sonner`.
+O estado fica em hooks próprios, sem biblioteca de estado. As consultas partem todas de `useCarregar`, e as regras de edição ficam em `useEdicaoPedido` e `useEdicaoItem`. Não há biblioteca de componentes: eles são escritos no projeto, porque o enunciado pede componentes reutilizáveis. Os formulários usam React Hook Form com Zod, e os avisos, `sonner`.
 
 ## Uso
 
