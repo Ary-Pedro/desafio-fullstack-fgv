@@ -1,7 +1,7 @@
-using Microsoft.AspNetCore.HttpLogging;
 using System.Text.Json.Serialization;
-using Vendas.Api.Documentacao;
+using Microsoft.AspNetCore.HttpLogging;
 using Vendas.Api.Data;
+using Vendas.Api.Documentacao;
 using Vendas.Api.Errors;
 using Vendas.Api.Repositories;
 using Vendas.Api.Services;

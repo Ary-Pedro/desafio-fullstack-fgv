@@ -1,8 +1,8 @@
-using Vendas.Api.Models;
-using System.ComponentModel.DataAnnotations;
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Vendas.Api.Dtos;
+using Vendas.Api.Models;
 using Vendas.Api.Services;
 
 namespace Vendas.Api.Controllers;
