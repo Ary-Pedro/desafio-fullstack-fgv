@@ -40,7 +40,7 @@ public class PedidosController(IPedidoService pedidos, IItemPedidoService itens)
         CancellationToken ct = default) =>
         Ok(await pedidos.ListarAsync(dataInicio, dataFim, codCliente, page, pageSize, ct));
 
-    [HttpGet("{id}", Name = nameof(Obter))]
+    [HttpGet("{id}")]
     [Tags("Pedidos")]
     [EndpointSummary("Ver um pedido")]
     [EndpointDescription("Cliente, itens e valor total.")]
