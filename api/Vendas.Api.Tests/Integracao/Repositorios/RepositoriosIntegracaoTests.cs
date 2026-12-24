@@ -2,7 +2,6 @@ using System.Data.Common;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Vendas.Api.Data;
-using Vendas.Api.Dtos;
 using Vendas.Api.Errors;
 using Vendas.Api.Models;
 using Vendas.Api.Repositories;

@@ -1,7 +1,6 @@
 using Vendas.Api.Dtos;
 using Vendas.Api.Errors;
 using Vendas.Api.Models;
-using Vendas.Api.Repositories;
 using Vendas.Api.Services;
 using Vendas.Api.Tests.Unitarios;
 
